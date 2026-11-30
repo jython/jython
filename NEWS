@@ -47,7 +47,14 @@ New Features
       Java). Opt in by setting python.options.reflectedArgsLegacyMode=false in
       the registry or on the command line. The default (for now) is true.
 
-Jython 2.7.5rc3 Bugs fixed
+Jython 2.7.5 is unchanged from 2.7.5rc2
+
+    We note a known defect [GH-478] affecting older Linux platforms that Netty
+    4.1.140 unintentionally requires glibc 2.33 or later (vs 2.19). It should be
+    possible for affected users to work around this by updating to Netty 4.1.141
+    or later in the installed or build-time environment. We expect to have a
+    later Netty version, reverting the error, in Jython v2.7.6.
+
 
 Jython 2.7.5rc2 Bugs fixed
     - [ GH-473 ] Update JARs for Netty (4.1.140) and Guava (33.8.0)
