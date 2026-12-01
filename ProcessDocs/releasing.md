@@ -64,7 +64,8 @@ and a Git clone of the official repository.
 In that case, be careful not to push any changes.
 
 > [!TIP]
-> If you clone from `https://github.com/jython/jython.git`,
+> If you clone from `https://github.com/jython/jython.git`
+> when performing a dry run,
 > that will prevent an unintended push.
 
 
@@ -120,10 +121,10 @@ the last commits should be the same as in the project repository:
 
 ```posh
 PS work> git log --oneline --graph -4
-* 429858f62 (HEAD -> master, origin/master, origin/HEAD) Adjust build for Maven bundles to stricter rules (#455)
-* 18c4d3111 Filter META-INF sub-folder from shaded JARs (#453)
-* 3833b3168 Optionally rank matches in overloaded varargs resolution (#425)
-* 1b22011e1 Update mysql connector to 9.7.0 and fix tests and references accordingly. (#450)
+* 678842042 (HEAD -> master, origin/master, origin/HEAD) Minor tweaks to releasing notes
+* 21efc2bc0 Begin to identify as v2.7.5rc3
+* ded6e59fb (tag: v2.7.5rc2) Prepare for 2.7.5rc2 release.
+* 0192c55a6 Upgrade to netty-*.jar to version 4.1.140-Final
 ```
 
 
@@ -141,11 +142,16 @@ The following files may need to be updated to match the version you are about to
   * `jython.release_serial`.
 
   In the language of these properties,
-  version 2.7.5 beta 1 is spelled `2`, `7`, `5`, `${PY_RELEASE_LEVEL_BETA}`, `1`.
+  version 2.7.5 final is spelled
+  `"2"`, `"7"`, `"5"`, `"${PY_RELEASE_LEVEL_FINAL}"`, `"0"`.
+  Version 2.7.6 beta 1 is spelled
+  `"2"`, `"7"`, `"6"`, `"${PY_RELEASE_LEVEL__BETA}"`, `"1"`.
+  
   Every other expression needing a version number is derived from these 5 values.
 * `build.gradle`: The version number appears as a simple string property `version`,
   near the top of the file.
-  Version 2.7.5b1 is simply set like this: `version = '2.7.5b1'`.
+  Version 2.7.5 is simply set like this: `version = '2.7.5'`,
+  and version 2.7.6b1 like: `version = '2.7.6b1'`.
 * `README.txt`: It is possible no change is needed at all,
   and if a change is needed, it will probably only be to the running text.
   A copy of this file is made during the build,
@@ -162,7 +168,7 @@ The following files may need to be updated to match the version you are about to
   ```
 
   Replace the first line with the release you are building
-  e.g. "Jython 2.7.5b1".
+  e.g. "Jython 2.7.6b1".
   For a final release,
   it will probably say it is the same as the release candidate,
   rather than listing bugs fixed.
@@ -178,7 +184,7 @@ the version numbers set here will always appear with a "snapshot" suffix.
 You may also like to update a copy of `ProcessDocs/releasing.md` (this document),
 as you discover errors or changes while following it.
 It cannot be done on the same repo as the release work
-because it looks to the build like a modified file.
+because it looks to the build like a modified file, which stops it.
 
 You should run the `ant javatest` and `ant regrtest` targets at this point,
 and also the gradle build `.\gradlew --console=plain publish`.
@@ -210,10 +216,9 @@ Changes to be committed:
         modified:   build.gradle
         modified:   build.xml
 
-$ git commit -m"Prepare for 2.7.5b1 release."
-[master 4ff770969] Prepare for 2.7.5b1 release.
- 3 files changed, 9 insertions(+), 4 deletions(-)
-
+$ git commit -m"Prepare for 2.7.5 release."
+[master bdf480dca] Prepare for 2.7.5 release.
+ 3 files changed, 11 insertions(+), 4 deletions(-)
 ```
 
 
@@ -251,13 +256,13 @@ Buildfile: D:\git\work\build.xml
 
 force-snapshot-if-polluted:
      [echo]
-     [echo] Change set 4ff770969 is not tagged 'v2.7.5b1' - build is a snapshot.
+     [echo] Change set bdf480dca is not tagged 'v2.7.5' - build is a snapshot.
 
 dump:
      [echo] --- build Jython version ---
      [echo] jython.version.short      = '2.7.5'
-     [echo] jython.release            = '2.7.5b1'
-     [echo] jython.version            = '2.7.5b1-SNAPSHOT'
+     [echo] jython.release            = '2.7.5'
+     [echo] jython.version            = '2.7.5-SNAPSHOT'
      [echo] --- optional libraries ---
      [echo] informix                  = '../support/jdbc-4.50.11.jar'
      [echo] oracle                    = '../support/ojdbc8-23.4.0.24.05.jar'
@@ -290,7 +295,7 @@ being careful to observe the conventional pattern
 (there *is* a "v" and there are *two* dots):
 
 ```posh
-PS work> git tag -a -s v2.7.5b1 -m"Jython 2.7.5b1"
+PS work> git tag -a -s v2.7.5 -m"Jython 2.7.5"
 ```
 
 This may open a pop-up from GPG
@@ -303,7 +308,7 @@ but the current state of your repository is still at the change set tagged.
 If something goes wrong after this point,
 but before the eventual push to the repository,
 that requires changes and a fresh commit,
-it is possible to delete the tag with `git tag -d v2.7.5b1`,
+it is possible to delete the tag with `git tag -d v2.7.5`,
 and make it again at the new tip when you're ready.
 The Git book explains why you should
 [not delete a tag after the push](https://git-scm.com/docs/git-tag#_discussion).
@@ -335,11 +340,11 @@ Run the `full-check` target again:
 PS work> ant full-check
 Buildfile: D:\git\work\build.xml
 
-     [echo] Build is for release of 2.7.5b1.
+     [echo] Build is for release of 2.7.5.
 
      [echo] jython.version.short      = '2.7.5'
-     [echo] jython.release            = '2.7.5b1'
-     [echo] jython.version            = '2.7.5b1'
+     [echo] jython.release            = '2.7.5'
+     [echo] jython.version            = '2.7.5'
 ```
 This time the script confirms it is a release
 and the version appears without the "SNAPSHOT" qualifier.
@@ -378,7 +383,7 @@ working in folder `./build2`.
 ```posh
 PS work> .\gradlew --console=plain clean publish
 > Task :generateVersionInfo
-This build is for v2.7.5b1.
+This build is for v2.7.5.
 
 > Task :generateGrammarSource
 ...
@@ -400,14 +405,14 @@ This build is for v2.7.5b1.
 > Task :publishMainPublicationToStagingRepoRepository
 > Task :publish
 
-BUILD SUCCESSFUL in 6m 41s
-16 actionable tasks: 16 executed
+BUILD SUCCESSFUL in 1m 16s
+17 actionable tasks: 16 executed, 1 up-to-date
 ```
 
 Don't worry, despite the name, this doesn't actually *publish* Jython.
 When the build finishes, a JAR that is potentially fit to publish,
 and its subsidiary artifacts (source, javadoc, checksums),
-will have been created in `./build2/stagingRepo/org/python/jython-slim/2.7.5b1`.
+will have been created in `./build2/stagingRepo/org/python/jython-slim/2.7.5`.
 
 It can also be "published" to your local Maven cache (usually `~/.m2/repository`)
 with the task `publishMainPublicationToMavenLocal`.
@@ -423,12 +428,12 @@ take the stand-alone and installer JARs to an empty directory elsewhere,
 and try to use them in a new shell session.
 In the example,
 the local directory `inst` is chosen as the target in the installer.
-Let's use Java 11, different from the version we built with.
+Let's use Java 17, different from the version we built with.
 
 ```posh
-PS 275b1-trial> mkdir kit
-PS 275b1-trial> copy "D:\git\work\dist\jython*.jar" .\kit
-PS 275b1-trial> java -jar kit\jython-installer.jar
+PS 275-trial> mkdir kit
+PS 275-trial> copy "D:\git\work\dist\jython*.jar" .\kit
+PS 275-trial> java -jar kit\jython-installer.jar
 ...
 DEPRECATION: A future version of pip will drop support for Python 2.7.
 ...
@@ -438,8 +443,8 @@ Successfully installed pip-19.1 setuptools-41.0.1
 It is worth checking the manifests:
 
 ```posh
-PS 275b1-trial> jar -xf .\kit\jython-standalone.jar META-INF
-PS 275b1-trial> cat .\META-INF\MANIFEST.MF
+PS 275-trial> jar -xf .\kit\jython-standalone.jar META-INF
+PS 275-trial> cat .\META-INF\MANIFEST.MF
 Manifest-Version: 1.0
 Ant-Version: Apache Ant 1.10.14
 Created-By: 1.8.0_321-b07 (Oracle Corporation)
@@ -448,12 +453,12 @@ Built-By: Jeff
 Automatic-Module-Name: org.python.jython2.standalone
 Implementation-Vendor: Python Software Foundation
 Implementation-Title: Jython fat jar with stdlib
-Implementation-Version: 2.7.5b1
+Implementation-Version: 2.7.5
 Enable-Native-Access: ALL-UNNAMED
 Add-Opens: java.base/java.io java.base/sun.nio.ch
 
 Name: Build-Info
-version: 2.7.5b1
+version: 2.7.5
 git-build: true
 oracle: true
 informix: true
@@ -462,7 +467,27 @@ jdk-target-version: 1.8
 debug: true
 ```
 
-And similarly in other JARs `inst\jython.jar`, `kit\jython-installer.jar`.
+And similarly in other JARs `inst\jython.jar`, `kit\jython-installer.jar`,
+and the JAR Gradle built:
+```
+PS 275-trial> copy "D:\git\work\build2\stagingRepo\org\python\jython-slim\2.7.5\*.jar" .\kit
+PS 275-trial> jar -xf .\kit\jython-slim-2.7.5.jar META-INF
+PS 275-trial> cat .\META-INF\MANIFEST.MF
+Manifest-Version: 1.0
+Add-Opens: java.base/java.io java.base/sun.nio.ch
+Automatic-Module-Name: org.python.jython2
+Enable-Native-Access: ALL-UNNAMED
+Built-By: build.gradle
+Main-Class: org.python.util.jython
+
+Name: Build-Info
+informix: false
+build-compiler: modern
+debug: true
+oracle: false
+version: 2.7.5
+jdk-target-version: 1.8
+```
 
 
 #### Installation `regrtest`
@@ -470,14 +495,14 @@ And similarly in other JARs `inst\jython.jar`, `kit\jython-installer.jar`.
 The real test consists in running the regression tests:
 
 ```posh
-PS 275b1-trial> inst\bin\jython -m test.regrtest -e
-== 2.7.5b1 (tags/v2.7.5b1:4ff770969, Aug 17 2026, 09:19:04)
+PS 275-trial> inst\bin\jython -m test.regrtest -e
+== 2.7.5 (tags/v2.7.5:bdf480dca, Nov 30 2026, 10:36:59)
 == [Java HotSpot(TM) 64-Bit Server VM (Oracle Corporation)]
-== platform: java1.8.0_321
-== encodings: stdin=utf-8, stdout=utf-8, FS=utf-8
-== locale: default=('en_GB', 'windows-1252'), actual=(None, None)test_grammar
+== platform: java17.0.7
+== encodings: stdin=UTF-8, stdout=UTF-8, FS=utf-8
+== locale: default=('en_GB', 'windows-1252'), actual=(None, None)
+test_grammar
 test_opcodes
-test_dict
 ...
 367 tests OK.
 4 fails unexpected:
@@ -504,18 +529,18 @@ There will be many failures.
 When the author last tried, they were these:
 
 ```posh
-PS 275b1-trial> copy -r inst\Lib\test TestLib\test
-PS 275b1-trial> $env:JYTHONPATH = ".\TestLib"
-PS 275b1-trial> java -jar kit\jython-standalone.jar -m test.regrtest -e -x test_socket
-== 2.7.5b1 (tags/v2.7.5b1:4ff770969, Aug 17 2026, 09:19:04)
+PS 275-trial> copy -r inst\Lib\test TestLib\test
+PS 275-trial> $env:JYTHONPATH = ".\TestLib"
+PS 275-trial> java -jar kit\jython-standalone.jar -m test.regrtest -e -x test_socket
+== 2.7.5 (tags/v2.7.5:bdf480dca, Nov 30 2026, 10:36:59)
 == [Java HotSpot(TM) 64-Bit Server VM (Oracle Corporation)]
-== platform: java1.8.0_321
-== encodings: stdin=utf-8, stdout=utf-8, FS=utf-8
+== platform: java17.0.7
+== encodings: stdin=UTF-8, stdout=UTF-8, FS=utf-8
 == locale: default=('en_GB', 'windows-1252'), actual=(None, None)
 test_grammar
 test_opcodes
 ...
-ttest_zlib
+test_zlib
 test_zlib_jy
 337 tests OK.
 ...
@@ -536,7 +561,8 @@ Others arise because we do not include certain JARs needed for the test.
 It is necessary to pick through the failures carefully
 to detect which are real.
 Here we have excluded `test_socket` as it hangs on Java 11,
-understood to be due to open-close races.
+understood to be due to open-close races,
+or maybe a socket left open by a test of error handling.
 
 > [!TIP]
 > We could probably do this better through skips in the tests,
@@ -562,7 +588,7 @@ PS work> .\gradlew --console=plain publishMainPublicationToMavenLocal
 ```
 
 This will deliver build artifacts to
-`~/.m2/repository/org/python/jython-slim/2.7.5b1`.
+`~/.m2/repository/org/python/jython-slim/2.7.5`.
 One can construct an application to run with that as a dependency,
 by giving it a Gradle build file like this:
 
@@ -578,7 +604,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.python:jython-slim:2.7.5b1'
+    implementation 'org.python:jython-slim:2.7.5'
     // Required for test_xml_etree
     runtimeOnly 'xerces:xercesImpl:2.12.2' 
 }
@@ -608,6 +634,31 @@ public class RegressionTest {
     }
 }
 ```
+This is run with:
+```
+PS demo-jython-slim-gradle> .\gradlew --console=plain run
+> Task :compileJava
+> Task :processResources NO-SOURCE
+> Task :classes
+
+> Task :run
+== 2.7.5 (tags/v2.7.5:bdf480dca, Nov 30 2026, 10:40:19)
+== [Java HotSpot(TM) 64-Bit Server VM (Oracle Corporation)]
+== platform: java17.0.7
+== encodings: stdin=cp850, stdout=cp850, FS=utf-8
+== locale: default=('en_GB', 'windows-1252'), actual=(None, None)
+test_grammar
+test_opcodes
+...
+29 fails unexpected:
+    test_argparse test_classpathimporter test_cmd_line
+    test_cmd_line_script test_codecs_jy test_compile_jy test_gc_jy
+    test_httplib test_httpservers test_import test_import_jy
+    test_jython_initializer test_jython_launcher test_linecache
+    test_marshal test_os_jy test_pdb test_platform test_popen
+    test_quopri test_repr test_site test_site_jy test_sys test_sys_jy
+    test_threading test_urllib2 test_warnings test_zipimport_support
+```
 
 Tests have about the same success rate as for the stand-alone Jython JAR.
 Notably `test_ssl_jy` passes here because a genuine (not wrapped)
@@ -618,13 +669,7 @@ probably on a race to reuse the same port.
 Tests end with a failure status under Gradle, even when all tests pass,
 because `regrtest` calls `sys.exit`,
 which raises `SystemExit`.
-It looks like:
-
-```text
-337 tests OK.
-...
-29 fails unexpected:
-...
+```
 Exception in thread "MainThread" Traceback (most recent call last):
   File "<string>", line 1, in <module>
   File ".\TestLib\test\regrtest.py", line 521, in main
@@ -655,10 +700,10 @@ During the build, `gpg` may prompt you (in a dialogue box)
 for the pass-phrase that protects your private signing key.
 This leaves the following new artifacts in `./publications`:
 
-* `jython-2.7.5b1-bundle.jar`
-* `jython-standalone-2.7.5b1-bundle.jar`
-* `jython-installer-2.7.5b1-bundle.jar`
-* `jython-slim-2.7.5b1-bundle.jar`
+* `jython-2.7.5-bundle.jar`
+* `jython-standalone-2.7.5-bundle.jar`
+* `jython-installer-2.7.5-bundle.jar`
+* `jython-slim-2.7.5-bundle.jar`
 
 
 ## Publication
@@ -678,10 +723,11 @@ cited in a user's Maven or Gradle build as a dependency:
 Files that users download and use locally are hosted at GitHub:
 `jython-installer` and `jython-standalone`.
 
-The `jython-standalone` JAR appears in both lists.
+The `jython-standalone` JAR is in both categories.
 On the website we direct users who want that to GitHub
 assuming they are seeking a copy to download.
-The Maven Central route must continue to work for build scripts.
+The Maven Central route must continue to work for build scripts
+where `jython-standalone` is a dependency.
 It is possible for Sonatype to redirect requests for `jython-standalone`
 to the GitHub copy, but this is not active as far as we know.
 
@@ -754,20 +800,20 @@ It has changed a lot since we published version 2.7.4.
 * Choose "Publish Component".
 * For the "Deployment Name" the guide suggests using the coordinates
   of the component (as they would appear in a Gradle build),
-  e.g. `org.python:jython-slim:2.7.5b1`.
+  e.g. `org.python:jython-slim:2.7.5`.
 * Click "Choose file" and navigate to the `./publications` folder
-  and "open" `jython-slim-2.7.5b1-bundle.jar`.
+  and "open" `jython-slim-2.7.5-bundle.jar`.
 * Click "Publish Component". (It doesn't actually publish it.)
 * The site will show that it is validating the bundle.
   (It takes a little time for the dialogue to close.)
 
 Do this process in turn for:
-  * `jython-slim-2.7.5b1-bundle.jar` (done)
-  * `jython-standalone-2.7.5b1-bundle.jar`
-  * `jython-2.7.5b1-bundle.jar`
+  * `jython-slim-2.7.5-bundle.jar` (done)
+  * `jython-standalone-2.7.5-bundle.jar`
+  * `jython-2.7.5-bundle.jar`
 
 The script makes a bundle for `jython-installer` too
-but we do not any more publish that via Sonatype.
+but we no longer publish that via Sonatype.
 
 Each upload creates a "Deployment" where we have the option to "Publish"
 (if validation was successful)
@@ -863,7 +909,7 @@ and from there into "Releases"
 or directly to [Releases](https://github.com/jython/jython/releases).
 Choose "Draft a new Release" and choose the tag you just pushed.
 
-The release title is something like "Jython v2.7.5b1", with no "installer" or other qualifier,
+The release title is something like "Jython v2.7.5", with no "installer" or other qualifier,
 because we shall put all the artefacts of that release into one GitHub Release.
 
 GitHub will generate release notes for you from the commit history,
@@ -874,17 +920,17 @@ The new features text in NEWS is ready-made for this job,
 so paste that in and adjust the format if necessary.
 
 In the next section we add the release JARs as "binary artefacts".
-The JARs we need to post are essentially those in `dist`, in the working directory.
-A small annoyance is that the JARs we post
+The JARs we need to post are essentially those in `dist`, in the working directory,
+but a small obstacle is that the JARs we post
 should have version numbers in the name, and these don't.
 The most consistent approach is to take the JARs from the bundles we built for Sonatype,
 which are just ZIP files with a particular structure.
 
 * In the ` ./publications` directory,
-  unpack both `jython-installer-2.7.5b1-bundle.zip` and `jython-standalone-2.7.5b1-bundle.zip`.
-* Navigate to `jython-installer-2.7.5b1.jar` and `jython-standalone-2.7.5b1.jar`,
+  unpack both `jython-installer-2.7.5-bundle.zip` and `jython-standalone-2.7.5-bundle.zip`.
+* Navigate to `jython-installer-2.7.5.jar` and `jython-standalone-2.7.5.jar`,
   and add each to the release by dragging them onto the window.
-* Optionally add `jython-standalone-2.7.5b1-javadoc.jar`
+* Optionally add `jython-standalone-2.7.5-javadoc.jar`
 
 We do not add checksums or sources as GitHub takes care of that.
 
@@ -896,7 +942,7 @@ or choose "Pre-release" for anything else (alpha, beta, candidate).
 
 * update files in the
   [website repository](https://github.com/jython/jython.github.io)
-  that reference the current release (or make a PR there for):
+  that reference the current release (or make a PR there to):
 
   * Add to the [website news page](https://www.jython.org/news)
   * Ensure links on the [website front page](https://www.jython.org/index)
