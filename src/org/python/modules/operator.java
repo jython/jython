@@ -2,8 +2,11 @@
 package org.python.modules;
 
 import org.python.core.ArgParser;
+import org.python.core.BufferProtocol;
 import org.python.core.ClassDictInit;
 import org.python.core.Py;
+import org.python.core.PyBUF;
+import org.python.core.PyBuffer;
 import org.python.core.PyBuiltinFunctionSet;
 import org.python.core.PyIgnoreMethodTag;
 import org.python.core.PyNewWrapper;
@@ -279,6 +282,69 @@ public class operator extends PyObject implements ClassDictInit
             }
         }
         throw Py.ValueError("sequence.index(x): x not in list");
+    }
+
+    public static PyString __doc___compare_digest = new PyString(
+            "compare_digest(a, b) -> bool\n\n"
+            + "Return 'a == b'.  This function uses an approach designed to prevent\n"
+            + "timing analysis, making it appropriate for cryptography.\n"
+            + "a and b must both be of the same type: either unicode,\n"
+            + "or any type that supports the buffer protocol (e.g. str).\n\n"
+            + "Note: If a and b are of different lengths, or if an error occurs,\n"
+            + "a timing attack could theoretically reveal information about the\n"
+            + "types and lengths of a and b--but not their values.\n");
+
+    /**
+     * Timing-safe comparison, as {@code operator._compare_digest} in CPython 2.7.7 and later
+     * (published as {@code hmac.compare_digest}). The running time depends on the length of
+     * {@code b}, not on where (or whether) {@code a} and {@code b} differ. Subclasses of
+     * {@code str} are compared by their bytes, ignoring any {@code __eq__}.
+     */
+    public static PyObject _compare_digest(PyObject a, PyObject b) {
+        if (a instanceof PyUnicode && b instanceof PyUnicode) {
+            String sa = ((PyUnicode) a).getString(), sb = ((PyUnicode) b).getString();
+            boolean sameLength = sa.length() == sb.length();
+            // As CPython, when the lengths differ compare b with itself, so time depends on b.
+            String left = sameLength ? sa : sb;
+            int result = sameLength ? 0 : 1;
+            for (int i = 0; i < sb.length(); i++) {
+                result |= left.charAt(i) ^ sb.charAt(i);
+            }
+            return Py.newBoolean(result == 0);
+        }
+
+        boolean aBuffer = a instanceof BufferProtocol && !(a instanceof PyUnicode);
+        boolean bBuffer = b instanceof BufferProtocol && !(b instanceof PyUnicode);
+        if (!aBuffer && !bBuffer) {
+            throw Py.TypeError(String.format(
+                    "unsupported operand types(s) or combination of types: '%.100s' and '%.100s'",
+                    a.getType().fastGetName(), b.getType().fastGetName()));
+        }
+        for (PyObject o : new PyObject[] {a, b}) {
+            if (!(o instanceof BufferProtocol) || o instanceof PyUnicode) {
+                throw Py.TypeError(String.format("'%.100s' does not have the buffer interface",
+                        o.getType().fastGetName()));
+            }
+        }
+
+        // A simple (unformatted, contiguous bytes) read-only view, as CPython's PyBUF_SIMPLE.
+        try (PyBuffer va = ((BufferProtocol) a).getBuffer(PyBUF.SIMPLE);
+                PyBuffer vb = ((BufferProtocol) b).getBuffer(PyBUF.SIMPLE)) {
+            byte[] ba = new byte[va.getLen()];
+            byte[] bb = new byte[vb.getLen()];
+            va.copyTo(ba, 0);
+            vb.copyTo(bb, 0);
+            boolean sameLength = ba.length == bb.length;
+            byte[] left = sameLength ? ba : bb;
+            int result = sameLength ? 0 : 1;
+            for (int i = 0; i < bb.length; i++) {
+                result |= left[i] ^ bb[i];
+            }
+            return Py.newBoolean(result == 0);
+        } catch (ClassCastException e) {
+            // An exporter that cannot offer a simple byte view.
+            throw Py.TypeError(e.getMessage());
+        }
     }
 
     /**

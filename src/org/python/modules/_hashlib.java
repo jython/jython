@@ -6,9 +6,13 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.python.core.ArgParser;
+import org.python.core.BufferProtocol;
 import org.python.core.ClassDictInit;
 import org.python.core.Py;
 import org.python.core.PyArray;
+import org.python.core.PyBUF;
+import org.python.core.PyBuffer;
 import org.python.core.PyFrozenSet;
 import org.python.core.PyObject;
 import org.python.core.PyString;
@@ -66,6 +70,124 @@ public class _hashlib implements ClassDictInit {
             hash.update(obj);
         }
         return hash;
+    }
+
+    /**
+     * The bytes of a str, of a unicode (in the default encoding), or of any object offering a
+     * simple byte view such as bytearray, memoryview, buffer or array.array (as CPython's
+     * {@code s*} argument format).
+     *
+     * @param obj to convert
+     * @param what start of the {@code TypeError} message when {@code obj} is unsuitable
+     * @return the bytes
+     */
+    private static byte[] asBytes(PyObject obj, String what) {
+        if (obj instanceof PyUnicode) {
+            return StringUtil.toBytes(((PyUnicode) obj).encode());
+        } else if (obj instanceof PyString) {
+            return StringUtil.toBytes(obj.toString());
+        } else if (obj instanceof PyArray) {
+            return StringUtil.toBytes(((PyArray) obj).tostring());
+        } else if (obj instanceof BufferProtocol) {
+            try (PyBuffer view = ((BufferProtocol) obj).getBuffer(PyBUF.SIMPLE)) {
+                byte[] bytes = new byte[view.getLen()];
+                view.copyTo(bytes, 0);
+                return bytes;
+            } catch (ClassCastException e) {
+                throw Py.TypeError(e.getMessage());
+            }
+        }
+        throw Py.TypeError(what + ", not " + obj.getType().fastGetName());
+    }
+
+    public static PyString __doc__pbkdf2_hmac = new PyString(
+            "pbkdf2_hmac(hash_name, password, salt, iterations, dklen=None) -> key\n\n"
+            + "Password based key derivation function 2 (PKCS #5 v2.0) with HMAC as\n"
+            + "pseudorandom function.");
+
+    /**
+     * PBKDF2 with HMAC (RFC 8018), as {@code _hashlib.pbkdf2_hmac} in CPython 2.7.8 and later,
+     * which {@code hashlib} publishes. HMAC is computed here from {@link MessageDigest} rather
+     * than {@code javax.crypto.Mac}, because the latter refuses an empty password, which CPython
+     * accepts.
+     */
+    public static PyString pbkdf2_hmac(PyObject[] args, String[] kws) {
+        ArgParser ap = new ArgParser("pbkdf2_hmac", args, kws,
+                new String[] {"hash_name", "password", "salt", "iterations", "dklen"}, 4);
+        String name = ap.getString(0).toLowerCase();
+        byte[] password = asBytes(ap.getPyObject(1),
+                "pbkdf2_hmac() argument 2 must be string or buffer");
+        byte[] salt = asBytes(ap.getPyObject(2), "pbkdf2_hmac() argument 3 must be string or buffer");
+        long iterations = ap.getPyObject(3).asLong();
+        PyObject dklenObj = ap.getPyObject(4, Py.None);
+
+        if (algorithmMap.containsKey(name)) {
+            name = algorithmMap.get(name);
+        }
+        Integer blockSize = Hash.blockSizes.get(name);
+        if (blockSize == null) {
+            // The HMAC block size is only known for these algorithms.
+            throw Py.ValueError("unsupported hash type");
+        }
+        MessageDigest md = Hash.getDigest(name);
+
+        if (iterations < 1) {
+            throw Py.ValueError("iteration value must be greater than 0.");
+        } else if (iterations > Integer.MAX_VALUE) {
+            throw Py.OverflowError("iteration value is too great.");
+        }
+        int hLen = md.getDigestLength();
+        long dklen = dklenObj == Py.None ? hLen : dklenObj.asLong();
+        if (dklen < 1) {
+            throw Py.ValueError("key length must be greater than 0.");
+        } else if (dklen > Integer.MAX_VALUE) {
+            throw Py.OverflowError("key length is too great.");
+        }
+
+        // HMAC key preparation (RFC 2104): hash a long key, then pad to the block size.
+        byte[] key = password.length > blockSize ? md.digest(password) : password;
+        byte[] ipad = new byte[blockSize], opad = new byte[blockSize];
+        for (int i = 0; i < blockSize; i++) {
+            byte k = i < key.length ? key[i] : 0;
+            ipad[i] = (byte) (k ^ 0x36);
+            opad[i] = (byte) (k ^ 0x5c);
+        }
+        MessageDigest inner = Hash.getDigest(name), outer = Hash.getDigest(name);
+        inner.update(ipad);
+        outer.update(opad);
+
+        byte[] dk = new byte[(int) dklen];
+        byte[] block = new byte[salt.length + 4];
+        System.arraycopy(salt, 0, block, 0, salt.length);
+        for (int b = 1, pos = 0; pos < dk.length; b++, pos += hLen) {
+            block[salt.length] = (byte) (b >>> 24);
+            block[salt.length + 1] = (byte) (b >>> 16);
+            block[salt.length + 2] = (byte) (b >>> 8);
+            block[salt.length + 3] = (byte) b;
+            byte[] u = hmac(inner, outer, block);
+            byte[] t = u.clone();
+            for (long j = 1; j < iterations; j++) {
+                u = hmac(inner, outer, u);
+                for (int i = 0; i < t.length; i++) {
+                    t[i] ^= u[i];
+                }
+            }
+            System.arraycopy(t, 0, dk, pos, Math.min(hLen, dk.length - pos));
+        }
+        return Py.newString(StringUtil.fromBytes(dk));
+    }
+
+    /** HMAC of {@code msg}, given digests already primed with the padded key. */
+    private static byte[] hmac(MessageDigest inner, MessageDigest outer, byte[] msg) {
+        try {
+            MessageDigest i = (MessageDigest) inner.clone();
+            MessageDigest o = (MessageDigest) outer.clone();
+            i.update(msg);
+            o.update(i.digest());
+            return o.digest();
+        } catch (CloneNotSupportedException e) {
+            throw Py.RuntimeError("_hashlib: digest cannot be cloned for HMAC");
+        }
     }
 
     public static PyObject openssl_md5() {
@@ -133,7 +255,7 @@ public class _hashlib implements ClassDictInit {
         private MessageDigest digest;
 
         /** Supposed block sizes of algorithms for the block_size attribute. */
-        private static final Map<String, Integer> blockSizes = new HashMap<String, Integer>() {{
+        static final Map<String, Integer> blockSizes = new HashMap<String, Integer>() {{
                 put("md5", 64);
                 put("sha-1", 64);
                 put("sha-224", 64);
@@ -152,7 +274,7 @@ public class _hashlib implements ClassDictInit {
             this.digest = digest;
         }
 
-        private static MessageDigest getDigest(String name) {
+        static MessageDigest getDigest(String name) {
             try {
                 return MessageDigest.getInstance(name);
             } catch (NoSuchAlgorithmException nsae) {
@@ -190,18 +312,7 @@ public class _hashlib implements ClassDictInit {
 
         @ExposedMethod
         final void HASH_update(PyObject obj) {
-            String string;
-            if (obj instanceof PyUnicode) {
-                string = ((PyUnicode)obj).encode();
-            } else if (obj instanceof PyString) {
-                string = obj.toString();
-            } else if (obj instanceof PyArray) {
-                string = ((PyArray)obj).tostring();
-            } else {
-                throw Py.TypeError("update() argument 1 must be string or read-only buffer, not "
-                                   + obj.getType().fastGetName());
-            }
-            byte[] input = StringUtil.toBytes(string);
+            byte[] input = asBytes(obj, "update() argument 1 must be string or read-only buffer");
             synchronized (this) {
                 digest.update(input);
             }

@@ -16,6 +16,12 @@ Jython 2.7.5
 
 New Features
 
+    - hmac.compare_digest (timing-safe comparison) and hashlib.pbkdf2_hmac are
+      added, as in CPython 2.7.18. hmac.py and hashlib.py, and their tests, are
+      updated to their CPython 2.7.18 versions. pbkdf2_hmac is implemented in
+      Java and gives the same results as CPython built with OpenSSL. Hash
+      objects now also accept bytearray, memoryview and buffer, as CPython.
+
     - Java 25 is supported when running Jython built for its lowest supported
       Java bytecode level. The launchers add the Java 25 native-access options
       needed by Jython's native dependencies, and so must some tests. Related
