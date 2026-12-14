@@ -3,7 +3,7 @@
 
 name: codespell
 
-on: [pull_request, push]
+on: [pull_request, push, workflow_dispatch]
 
 permissions:
   contents: read
@@ -19,3 +19,4 @@ jobs:
     - run: codespell --count --ignore-words=Misc/codespell/words.ignore
                   NEWS README.md README.txt LICENSE.txt Misc/INDEX Misc/codespell/README
     - run: codespell --count --ignore-words=InternalDocs/codespell.ignore InternalDocs
+    - run: codespell --count --ignore-words=core/config/codespell.ignore core/src

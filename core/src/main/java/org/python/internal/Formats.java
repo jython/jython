@@ -155,7 +155,7 @@ public class Formats {
          * Clear the instance variables describing the latest object in
          * {@link #result}, ready to receive a new one: sets {@link #start} and
          * calls {@link #reset()}. This is necessary when a {@code Formatter} is
-         * to be re-used. Note that this leaves {@link #mark} where it is. In
+         * to be reused. Note that this leaves {@link #mark} where it is. In
          * the core, we need this to support {@code complex}: two floats in the
          * same format, but padded as a unit.
          */
@@ -542,7 +542,7 @@ public class Formats {
         /**
          * Convenience method returning a {@link FormatError} reporting that
          * alternate form is not allowed in a format specifier for the named
-         * type and specified typoe code.
+         * type and specified type code.
          *
          * @param forType the type it was found applied to
          * @param code the formatting code (or '\0' not to mention one)

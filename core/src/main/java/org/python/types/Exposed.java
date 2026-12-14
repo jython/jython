@@ -346,7 +346,7 @@ public interface Exposed {
      * {@code __getattribute__} naming an exposed attribute.
      * <p>
      * The signature must be {@code ()T} where {@code T} can be
-     * {@code Object} if the implementor has no reason to do otherwise. (One
+     * {@code Object} if the implementer has no reason to do otherwise. (One
      * reason might be type safety when calling the same method from Java.)
      * The annotated method is responsible for converting to {@code T} from
      * however the attribute is represented internally to the type.

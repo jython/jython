@@ -172,7 +172,7 @@ public class MarshalModule extends JavaModule {
          * read from it already. If specified through, the second argument
          * {@code ref}, the decoder will also allocate the next reference index
          * in the given reader to the object created. (Decoders for simple
-         * constants that are always re-used may ignore the {@code ref}
+         * constants that are always reused may ignore the {@code ref}
          * argument.)
          *
          * @param r from which to read

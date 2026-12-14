@@ -85,12 +85,12 @@ enum MethodSignature {
     private static class Util {
 
         /**
-         * Single re-used instance of {@link SpecialMethod.EmptyException}
+         * Single reused instance of {@link SpecialMethod.EmptyException}
          */
         private static final EmptyException EMPTY = new EmptyException();
 
         /**
-         * A handle with signature {@code ()O} that throws a single re-used
+         * A handle with signature {@code ()O} that throws a single reused
          * instance of {@code Slot.EmptyException}. We use this various places
          * in the run-time when given a {@code null} raw method handle, to
          * ensure it is always safe to invoke. If the signature is to be

@@ -51,15 +51,13 @@ class SharedRepresentation extends Representation {
     /**
      * The {@link PyType#canonicalClass()} of types that share this
      * representation (the "clique"). Subclasses in Python of those types
-     * will (in general) not share this representation,
-     *
-     *
-     * as it depends on whether {@code __dict__} is defined and on the
-     * content of {@code __slots__}. However, they will all have the same
-     * the canonical class, of which their Java representation class
-     * {@link #javaClass()} is a proper subclass in Java. This design allows
-     * us to re-use an existing representation, if that is possible, when
-     * defining a subclass.
+     * will (in general) not share this representation, as it depends on
+     * whether {@code __dict__} is defined and on the content of
+     * {@code __slots__}. However, they will all have the same the canonical
+     * class, of which their Java representation class {@link #javaClass()}
+     * is a proper subclass in Java. This design allows us to reuse an
+     * existing representation, if that is possible, when defining a
+     * subclass.
      *
      * @return the canonical Java representation class of types
      */

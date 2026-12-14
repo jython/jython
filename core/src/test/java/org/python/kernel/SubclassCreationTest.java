@@ -401,7 +401,7 @@ class SubclassCreationTest {
         /**
          * {@link SubclassFactory} to use in the tests. Although this couples
          * the tests through a single factory, using multiple times implicitly
-         * tests the caching and re-use of representations with the same
+         * tests the caching and reuse of representations with the same
          * specification.
          */
         static final SubclassFactory factory = new SubclassFactory("DYNAMIC$%s$%d");

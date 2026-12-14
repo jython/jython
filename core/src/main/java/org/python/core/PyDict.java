@@ -205,8 +205,8 @@ public class PyDict extends AbstractMap<Object, Object> implements WithClass {
                 }
                 // Update/merge with this (key, value) pair.
                 mergeSingle(fast.get(0), fast.get(1), mode);
-            } catch (PyBaseException te) {
-                te.only(PyExc.TypeError);
+            } catch (PyBaseException e) {
+                e.only(PyExc.TypeError);
                 /*
                  * We could not give PySequence.fastList a custom exception supplier
                  * because the message refers to non-final i.
@@ -593,7 +593,7 @@ public class PyDict extends AbstractMap<Object, Object> implements WithClass {
             // It's ok to throw legitimate Python exceptions
             throw e;
         } catch (Throwable t) {
-            throw new InterpreterError(t, "non-Python exeption in comparison");
+            throw new InterpreterError(t, "non-Python exception in comparison");
         }
     }
 

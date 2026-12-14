@@ -93,7 +93,7 @@ public final class IntArrayBuilder extends AbstractIntArrayBuilder.Forward {
             v = value;
             value = EMPTY_INT_ARRAY;
         } else {
-            // The array is partly filled: copy it and re-use it.
+            // The array is partly filled: copy it and reuse it.
             v = Arrays.copyOf(value, len);
         }
         len = 0;

@@ -912,7 +912,7 @@ abstract class Exposer {
         private static final String PARAM = "'%s' parameter '%s' ";
         private static final String MISSING_DEFAULT = PARAM + "missing default value";
         private static final String FOLLOWS_POS_COLLECTOR =
-                PARAM + "follows postional argument collector";
+                PARAM + "follows positional argument collector";
         private static final String FOLLOWS_KW_COLLECTOR =
                 PARAM + "follows keyword argument collector";
         private static final String ANNOTATIONS_TOGETHER =

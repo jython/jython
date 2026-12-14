@@ -71,7 +71,7 @@ public abstract class AbstractIntArrayBuilder {
      *     this method is called, then the result may be returned without a
      *     copy. (This must be the last remaining reference to the array
      *     originally allocated: it must be impossible for the the builder
-     *     to re-use it.) Otherwise, returning a new array is inevitable.
+     *     to reuse it.) Otherwise, returning a new array is inevitable.
      *
      * @return the contents as a Python {@code str}
      */

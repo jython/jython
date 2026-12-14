@@ -44,7 +44,7 @@ public class PyTuple extends AbstractList<Object> implements WithClass {
      * promise <b>not</b> to modify the array.
      *
      * @param <E> element type of the array
-     * @param iPromiseNotToModifyTheArray if {@code true} try to re-use the
+     * @param iPromiseNotToModifyTheArray if {@code true} try to reuse the
      *     array, otherwise make a copy.
      * @param value of the tuple
      * @throws ArrayStoreException if any element of {@code value} is not
@@ -670,7 +670,7 @@ public class PyTuple extends AbstractList<Object> implements WithClass {
                  * but richCompareBool in principle throws anything.
                  */
                 // XXX perhaps need a PyException to wrap Java Throwable
-                throw new InterpreterError(t, "non-Python exeption in comparison");
+                throw new InterpreterError(t, "non-Python exception in comparison");
             }
         }
 
@@ -700,7 +700,7 @@ public class PyTuple extends AbstractList<Object> implements WithClass {
                 // It's ok to throw legitimate Python exceptions
                 throw e;
             } catch (Throwable t) {
-                throw new InterpreterError(t, "non-Python exeption in comparison");
+                throw new InterpreterError(t, "non-Python exception in comparison");
             }
         }
 

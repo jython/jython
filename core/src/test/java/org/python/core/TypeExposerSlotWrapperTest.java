@@ -526,7 +526,7 @@ class TypeExposerSlotWrapperTest {
             assertSame(exc, type);
             return pye;
         }
-        fail("No exeption raised");
+        fail("No exception raised");
         return null;  // Not reached in practice
     }
 }

@@ -71,7 +71,7 @@ public final class ByteArrayReverseBuilder extends AbstractIntArrayBuilder.Rever
             v = value;
             value = EMPTY_BYTE_ARRAY;
         } else {
-            // The array is partly filled: copy it and re-use it.
+            // The array is partly filled: copy it and reuse it.
             int len = value.length - ptr;
             v = new byte[len];
             System.arraycopy(value, ptr, v, 0, len);

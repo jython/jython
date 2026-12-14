@@ -48,10 +48,10 @@ public class PyBytes extends AbstractList<Integer> implements WithClass {
     /**
      * As {@link #PyBytes(byte[])} for Python sub-class specifying
      * {@link #type}. Construct an instance of {@code PyBytes} or a
-     * sub-class, from a given array of bytes, with the option to re-use
-     * that array as the implementation. If the actual array is is re-used
-     * the caller must give up ownership and never modify it after the call.
-     * See {@link #concat(PySequenceInterface)} for a correct use.
+     * sub-class, from a given array of bytes, with the option to reuse that
+     * array as the implementation. If the actual array is is reused the
+     * caller must give up ownership and never modify it after the call. See
+     * {@link #concat(PySequenceInterface)} for a correct use.
      *
      * @param type sub-type for which this is being created
      * @param iPromiseNotToModify if {@code true}, the array becomes the

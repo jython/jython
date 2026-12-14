@@ -230,7 +230,7 @@ public class TypeFactory {
         workshop.addTask(objectType, specOfObject);
         workshop.addTask(typeType, specOfType);
 
-        // This cute re-use also proves 'type' and 'object' exist.
+        // This cute reuse also proves 'type' and 'object' exist.
         this.OBJECT_ONLY = typeType.bases;
         assert OBJECT_ONLY.length == 1;
 
@@ -1085,7 +1085,7 @@ public class TypeFactory {
     /**
      * Checked exception reporting a duplicate {@code Representation} for
      * the given class or some other inconsistency, such as a the wrong type
-     * of {@code Representation} found when one must be re-used.
+     * of {@code Representation} found when one must be reused.
      * <p>
      * We throw this when we detect we have created two
      * {@link Representation} objects for the same Java class. Something is

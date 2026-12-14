@@ -116,8 +116,8 @@ public class PyUnicode implements WithClass, PyDict.Key {
     /**
      * Construct an instance of {@code PyUnicode}, a {@code str} or a
      * sub-class, from a given array of code points, with the option to
-     * re-use that array as the implementation. If the actual array is is
-     * re-used the caller must give up ownership and never modify it after
+     * reuse that array as the implementation. If the actual array is is
+     * reused the caller must give up ownership and never modify it after
      * the call. See {@link #fromCodePoint(int)} for a correct use.
      *
      * @param iPromiseNotToModify if {@code true}, the array becomes the
@@ -3147,7 +3147,7 @@ public class PyUnicode implements WithClass, PyDict.Key {
         /*
          * XXX consider re-work. The quotation logic is useful for repr,
          * but not escaping all the non-ascii characters: modern Python
-         * does not assume the console is acsii. OTOH we do need a couple
+         * does not assume the console is ascii. OTOH we do need a couple
          * of unicode escape encodings elsewhere. Calls to this in Jython 2
          * are essentially PyUnicode.__repr__ (filenames mostly).
          */
@@ -3719,11 +3719,11 @@ public class PyUnicode implements WithClass, PyDict.Key {
          */
         abstract Object principal();
 
-        // Re-declared here to remove throws clause
+        // Redeclared here to remove throws clause
         @Override
         public abstract Object getItem(int i);
 
-        // Re-declared here to remove throws clause
+        // Redeclared here to remove throws clause
         @Override
         public abstract Object getSlice(Indices slice);
 

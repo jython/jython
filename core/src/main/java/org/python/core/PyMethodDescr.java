@@ -397,7 +397,7 @@ public abstract class PyMethodDescr extends MethodDescriptor {
      *
      * @param sig handle type information distilled from parser
      * @param candidates handles on which to base return
-     * @return method handles aligned to {@code objclass.clases}
+     * @return method handles aligned to {@code objclass.selfClasses}
      */
     MethodHandle[] prepareCandidates(MethodSignature sig, List<MethodHandle> candidates) {
 

@@ -71,7 +71,7 @@ public final class ByteArrayBuilder extends AbstractIntArrayBuilder.Forward {
             v = value;
             value = EMPTY_BYTE_ARRAY;
         } else {
-            // The array is partly filled: copy it and re-use it.
+            // The array is partly filled: copy it and reuse it.
             v = new byte[len];
             System.arraycopy(value, 0, v, 0, len);
         }

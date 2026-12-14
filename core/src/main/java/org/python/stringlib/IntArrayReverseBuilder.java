@@ -72,7 +72,7 @@ public final class IntArrayReverseBuilder extends AbstractIntArrayBuilder.Revers
             v = value;
             value = EMPTY_INT_ARRAY;
         } else {
-            // The array is partly filled: copy it and re-use it.
+            // The array is partly filled: copy it and reuse it.
             v = Arrays.copyOfRange(value, ptr, value.length);
             ptr = value.length;
         }

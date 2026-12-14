@@ -132,7 +132,7 @@ class ArgParser {
      * parameters, of which there are: {@code argcount + kwonlyargcount
                 + (hasVarArgs() ? 1 : 0) + (hasVarKeywords() ? 1 : 0)}
      * <p>
-     * It is often is longer since it suits us to re-use an array that names
+     * It is often is longer since it suits us to reuse an array that names
      * all the local variables of a frame.
      */
     /*

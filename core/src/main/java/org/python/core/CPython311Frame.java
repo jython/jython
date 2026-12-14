@@ -878,7 +878,7 @@ class CPython311Frame extends PyFrame<CPython311Code> {
     // Compare CPython PyFrame_FastToLocalsWithError in frameobject.c
     // Also PyFrame_FastToLocals in frameobject.c
     void fastToLocals() {
-        // We re-use the frame locals dict, if we have one.
+        // We reuse the frame locals dict, if we have one.
         PyDict locals;
         if (this.locals == null) {
             // Let's have one!

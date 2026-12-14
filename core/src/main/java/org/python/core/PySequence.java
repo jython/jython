@@ -856,7 +856,7 @@ public class PySequence extends Abstract {
 
         /**
          * An overflow error with the message "repeated S is too long", where S
-         * is the type mane of the argument.
+         * is the type name of the argument.
          *
          * @return an exception to throw
          */

@@ -1247,7 +1247,7 @@ public class PyList implements List<Object>, WithClass {
                  */
                 // XXX perhaps need a PyBaseException to wrap Java
                 // Throwable
-                throw new InterpreterError(t, "non-Python exeption in comparison");
+                throw new InterpreterError(t, "non-Python exception in comparison");
             }
         }
 
@@ -1277,7 +1277,7 @@ public class PyList implements List<Object>, WithClass {
                 // It's ok to throw legitimate Python exceptions
                 throw e;
             } catch (Throwable t) {
-                throw new InterpreterError(t, "non-Python exeption in comparison");
+                throw new InterpreterError(t, "non-Python exception in comparison");
             }
         }
 

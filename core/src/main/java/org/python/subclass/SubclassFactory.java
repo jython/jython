@@ -134,7 +134,7 @@ public class SubclassFactory {
 
             /*
              * Cache the new representation so that an identical spec will lead to
-             * re-use of the same representation.
+             * reuse of the same representation.
              */
             subclasses.put(spec, lookup);
 
@@ -143,7 +143,7 @@ public class SubclassFactory {
              * requiring no additional __dict__ and __class__ members. This is a
              * specification that may result when a Python class with the new
              * representation is sub-classed, and the subclass adds no members. It
-             * can and should be satisfied by re-use of the same representation.
+             * can and should be satisfied by reuse of the same representation.
              */
             SubclassSpec spec2 = new SubclassSpec(spec.getName() + "$sub", lookup.lookupClass());
             subclasses.put(spec2, lookup);

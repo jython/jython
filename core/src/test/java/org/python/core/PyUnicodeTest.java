@@ -1299,7 +1299,7 @@ class PyUnicodeTest extends UnitTestSupport {
             int P = parts.size();
             if (P == 0) { return newPyUnicode(""); }
 
-            // Make an array of arrays of each part as code ponts
+            // Make an array of arrays of each part as code points
             int[][] cpParts = new int[P][];
             // Also count the number of code points in the result
             int size = (P - 1) * s.length, p = 0;
