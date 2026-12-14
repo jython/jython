@@ -1,4 +1,12 @@
+# Copyright (c)2026 Jython Developers.
+# Licensed to PSF under a contributor agreement.
+#
 # Generate test material for simple marshal tests
+#
+# This program takes a list of Python expressions and converts
+# them to their Java expression in Jython 3, and their corresponding
+# marshalled bytecode (according to CPython). It is used to create
+# test material that we paste into marshalTest.java.
 
 import io, sys, os, os.path, math
 import marshal, array, py_compile

@@ -18,17 +18,23 @@ import org.python.types.TypeSpec;
 import org.python.types.WithClass;
 
 /**
- * Each Python {@code type} object is implemented by an <i>instance</i>
- * in Java of {@code PyType}. As {@code PyType} is {@code abstract},
- * that means each is an instance of a subclass of {@code PyType}. Only
- * {@code PyType} is public API. The built-ins {@code object},
- * {@code type}, {@code str}, {@code int}, etc. and any class defined in
- * Python, are instances in Java of a subclass of {@code PyType}.
+ * Each Python {@code type} object is an <i>instance</i> in Java of
+ * {@code PyType}. The built-ins {@code object}, {@code type},
+ * {@code str}, {@code int}, etc. and any class defined in Python, are
+ * instances in Java of a class that implements {@code PyType}, but
+ * these classes are private to the Jython implementation. Only the
+ * interface {@code PyType} and those it extends are public API.
  * <p>
  * {@code PyType} also offers type object lookup and creation methods,
  * for example {@link PyType#fromSpec(TypeSpec)}. For this purpose it
  * holds the single static instance of the Python type factory, which
  * comes into being upon first use of the {@code PyType} class.
+ * <p>
+ * Acceptable type objects can only be be created by the type system
+ * itself, usually by {@code PyType.fromSpec()}, or in response to
+ * {@code PyType.of()}. Client code may define a class that implements
+ * {@code PyType}, but it will lead to a run-time error if it is
+ * presented to the Jython run-time system as a Python {@code type}.
  */
 public interface PyType extends Constructible, WithClass, FastCall {
 
