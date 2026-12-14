@@ -53,10 +53,48 @@ $ ./gradlew build
 In its present state, no executable is built, although there is a JAR,
 that in principle could be used in sample programs.
 
-Jython is normally built only to run the unit tests (the `core:test` target).
+Jython is normally built only to run the unit tests (the `core:test` target):
+```
+$ ./gradlew core:test
+```
 The documentation built by the `core:javadoc` target may also be interesting.
 Running the unit tests in `core/src/test/java`,
 under a debugger in an IDE,
 is perhaps the best way to explore how the code works.
 
+### A Simple REPL
+
+You can explore the current implementation at a Python prompt.
+This works by compiling to CPython bytecode using your system Python,
+not by compilation to JVM code,
+but execution takes place entirely within the Jython interpreter,
+using objects that it creates.
+(Be warned that a lot is still missing.)
+```
+$ ./gradlew --console=plain repl
+...
+Jython 3 (prototype) using CPython compiler python
+Ctrl-D to exit.
+>>> 6*7
+42
+>>> def fac(n):
+...     f = n
+...     while n > 1:
+...         f = f * (n:=n-1)
+...     return f
+...
+>>> fac(3)
+6
+>>> fac(100)
+93326215443944152681699238856266700490715968264381621468592963895217599993229915608941463976156518286253697920827223758251185210916864000000000000000000000000
+```
+On Windows you may need ctrl-C to exit.
+
+
+## Other Useful Documentation
+
+* [Internal Documentation](InternalDocs) Overview and structure of code.
+  For more detail read the Javadoc.
+
 Watch this space for further developments.
+
