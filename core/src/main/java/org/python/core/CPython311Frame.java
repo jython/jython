@@ -129,9 +129,24 @@ class CPython311Frame extends PyFrame<CPython311Code> {
 
     @Override
     Object eval() {
-
         // Push this frame onto the stack of the thread state.
-        ThreadState.get().push(this);
+        ThreadState tstate = ThreadState.get();
+        tstate.push(this);
+        try {
+            return evalLoop();
+        } finally {
+            // Restore the caller's frame, even if we raised an exception.
+            tstate.pop();
+        }
+    }
+
+    /**
+     * Execute the byte code in this frame, which must already be at the
+     * top of the stack of the current {@link ThreadState}.
+     *
+     * @return return value of the frame
+     */
+    private Object evalLoop() {
 
         // Evaluation stack and index
         final Object[] s = valuestack;
@@ -870,7 +885,6 @@ class CPython311Frame extends PyFrame<CPython311Code> {
             }
         } // loop
 
-        // ThreadState.get().swap(back);
         return returnValue;
     }
 

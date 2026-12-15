@@ -5,6 +5,8 @@ package org.python.core;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.BufferedInputStream;
@@ -319,7 +321,8 @@ class CPython311CodeTest extends UnitTestSupport {
     @SuppressWarnings("static-method")
     @DisplayName("We can execute complex ...")
     @ParameterizedTest(name = "{0}.py")
-    @ValueSource(strings = {"function_def", "function_call", "function_closure", "function_locals"})
+    @ValueSource(strings = {"function_def", "function_call", "function_closure", "function_locals",
+            "frame_stack"})
     void executeComplex(String name) {
         CPython311Code code = readCode(name);
         PyDict globals = new PyDict();
@@ -380,6 +383,31 @@ class CPython311CodeTest extends UnitTestSupport {
         PyFrame<?> f = fn.createFrame(globals);
         f.eval();
         assertExpectedVariables(readResultDict(name), globals);
+    }
+
+    /** The frame stack is restored when a module runs to completion. */
+    @SuppressWarnings("static-method")
+    @Test
+    @DisplayName("Frames are popped on return")
+    void framesPoppedOnReturn() {
+        PyFrame<?> before = ThreadState.get().frame;
+        new Interpreter().eval(readCode("frame_stack"), new PyDict());
+        assertSame(before, ThreadState.get().frame);
+    }
+
+    /** The frame stack is restored when a nested call raises. */
+    @SuppressWarnings("static-method")
+    @Test
+    @DisplayName("Frames are popped when an exception propagates")
+    void framesPoppedOnException() {
+        PyFrame<?> before = ThreadState.get().frame;
+        PyDict globals = new PyDict();
+        // With no builtins, the call to locals() in f() is a NameError
+        globals.put("__builtins__", new PyDict());
+        CPython311Code code = readCode("frame_stack");
+        Interpreter interp = new Interpreter();
+        assertThrows(PyNameError.class, () -> interp.eval(code, globals));
+        assertSame(before, ThreadState.get().frame);
     }
 
     // Supporting constants and methods -------------------------------
