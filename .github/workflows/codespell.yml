@@ -1,0 +1,22 @@
+# Check text for common misspellings and report them (GitHub Action)
+# https://pypi.org/project/codespell
+
+name: codespell
+
+on: [pull_request, push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  codespell-checks:
+
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+    - run: pip install codespell
+    - run: codespell --count --ignore-words=Misc/codespell/words.ignore
+                  NEWS README.md README.txt LICENSE.txt Misc/INDEX Misc/codespell/README
+    - run: codespell --count --ignore-words=InternalDocs/codespell.ignore InternalDocs
+    - run: codespell --count --ignore-words=core/config/codespell.ignore core/src
