@@ -1,5 +1,5 @@
 # Jython: Python for the Java Platform
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/org.python/jython-standalone/badge.svg)](https://search.maven.org/artifact/org.python/jython-standalone/)
+[![Maven Central](https://maven-badges.sml.io/maven-central/org.python/jython-standalone/badge.svg)](https://search.maven.org/artifact/org.python/jython-standalone/)
 [![Javadocs](https://www.javadoc.io/badge/org.python/jython-standalone.svg)](https://www.javadoc.io/doc/org.python/jython-standalone)
 [![APIdia](https://apidia.net/java/Jython/badge.svg)](https://apidia.net/java/Jython)
 
@@ -110,3 +110,8 @@ Whereas the JARs delivered by the installer are somewhat "fat",
 embedding certain dependencies in shaded (renamed) form,
 the JAR from the Gradle build is "spare"
 and cites its dependencies externally through a POM.
+
+## Other Useful Documentation
+
+[Project Processes](ProcessDocs)
+

@@ -101,7 +101,7 @@ informix.jar = ../support/jdbc-4.10.12.jar
              specify that suffix by -Dsnapshot.name on the ant command line. -->
         <property name="jython.major_version" value="2"/>
         <property name="jython.minor_version" value="7"/>
-        <property name="jython.micro_version" value="5"/>
+        <property name="jython.micro_version" value="6"/>
         <property name="jython.release_level" value="${PY_RELEASE_LEVEL_ALPHA}"/>
         <!-- Zero at full release: one-up number for alpha, beta and gamma (candidate) versions. -->
         <property name="jython.release_serial" value="1"/>
@@ -244,36 +244,37 @@ informix.jar = ../support/jdbc-4.10.12.jar
             <!-- Further database and Java EE-related JARs -->
             <filelist dir="${extlibs.dir}">
                 <file name="jakarta.servlet-api-5.0.0.jar" />
-                <file name="mysql-connector-java-5.1.42-bin.jar" />
-                <file name="postgresql-42.1.1.jre7.jar" />
+                <file name="mysql-connector-j-9.7.0.jar" />
+                <file name="postgresql-42.7.13.jar" />
             </filelist>
 
             <!-- Other JARs (alphabetical) -->
             <filelist dir="${extlibs.dir}">
                 <file name="antlr-complete-3.5.3.jar" /> <!-- ANTLR 3 until we upgrade parsing -->
-                <file name="asm-9.7.jar" />
-                <file name="asm-commons-9.7.jar" />
-                <file name="asm-util-9.7.jar" />
-                <file name="commons-compress-1.26.2.jar"/>
-                <file name="commons-io-2.16.1.jar"/>
-                <file name="failureaccess-1.0.1.jar" />
-                <file name="guava-33.2.1-jre.jar" />
-                <file name="icu4j-75.1.jar" />
-                <file name="jffi-1.3.14.jar"/>
+                <file name="asm-9.10.1.jar" />
+                <file name="asm-commons-9.10.1.jar" />
+                <file name="asm-util-9.10.1.jar" />
+                <file name="commons-compress-1.28.0.jar"/>
+                <file name="commons-io-2.22.0.jar"/>
+                <file name="failureaccess-1.0.3.jar" />
+                <file name="guava-33.8.0-jre.jar" />
+                <!-- Pin icu4j to latest 77.x until Jython moves to Java 11.
+                     https://unicode-org.github.io/icu/download/77.html -->
+                <file name="icu4j-77.1.jar" />
+                <file name="jffi-1.4.0.jar"/>
                 <file name="java-sizeof-0.0.5.jar"/>
-                <file name="jnr-constants-0.10.4.jar"/>
-                <file name="jnr-ffi-2.2.16.jar"/>
+                <file name="jnr-constants-0.11.0.jar"/>
+                <file name="jnr-ffi-2.3.0.jar"/>
                 <file name="jnr-netdb-1.2.0.jar"/>
-                <file name="jnr-posix-3.1.19.jar"/>
+                <file name="jnr-posix-3.2.1.jar"/>
                 <file name="jline-2.14.6.jar"/>
-                <!-- Netty JARs currently pinned at 4.1.73 by issue #349.
-                     Later versions (tried .80, .112) produce test failures. -->
-                <file name="netty-buffer-4.1.73.Final.jar"/>
-                <file name="netty-codec-4.1.73.Final.jar"/>
-                <file name="netty-common-4.1.73.Final.jar"/>
-                <file name="netty-handler-4.1.73.Final.jar"/>
-                <file name="netty-resolver-4.1.73.Final.jar"/>
-                <file name="netty-transport-4.1.73.Final.jar"/>
+                <file name="netty-buffer-4.1.140.Final.jar"/>
+                <file name="netty-codec-4.1.140.Final.jar"/>
+                <file name="netty-common-4.1.140.Final.jar"/>
+                <file name="netty-handler-4.1.140.Final.jar"/>
+                <file name="netty-resolver-4.1.140.Final.jar"/>
+                <file name="netty-transport-4.1.140.Final.jar"/>
+                <file name="netty-transport-native-unix-common-4.1.140.Final.jar"/>
             </filelist>
         </path>
 
@@ -849,35 +850,35 @@ The text for an official release would continue like ...
             <!-- pin to Antlr 3 until we upgrade parsing -->
             <zipfileset src="extlibs/antlr-runtime-3.5.3.jar"/>
             <rule pattern="org.antlr.runtime.**" result="org.python.antlr.runtime.@1"/>
-            <zipfileset src="extlibs/asm-9.7.jar" excludes="module-info.class"/>
-            <zipfileset src="extlibs/asm-commons-9.7.jar" excludes="module-info.class"/>
-            <zipfileset src="extlibs/asm-util-9.7.jar" excludes="module-info.class"/>
+            <zipfileset src="extlibs/asm-9.10.1.jar" excludes="module-info.class"/>
+            <zipfileset src="extlibs/asm-commons-9.10.1.jar" excludes="module-info.class"/>
+            <zipfileset src="extlibs/asm-util-9.10.1.jar" excludes="module-info.class"/>
             <rule pattern="org.objectweb.asm.**" result="org.python.objectweb.asm.@1"/>
-            <zipfileset src="extlibs/bcpkix-jdk18on-1.78.1.jar" excludes="META-INF/**"/>
-            <zipfileset src="extlibs/bcprov-jdk18on-1.78.1.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/bcpkix-jdk18on-1.85.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/bcprov-jdk18on-1.85.jar" excludes="META-INF/**"/>
             <rule pattern="org.bouncycastle.**" result="org.python.bouncycastle.@1"/>
-            <zipfileset src="extlibs/commons-compress-1.26.2.jar" excludes="META-INF/versions/9/module-info.class"/>
+            <zipfileset src="extlibs/commons-compress-1.28.0.jar" excludes="META-INF/versions/9/module-info.class"/>
             <rule pattern="org.apache.commons.compress.**" result="org.python.apache.commons.compress.@1"/>
-            <zipfileset src="extlibs/commons-io-2.16.1.jar" excludes="META-INF/versions/9/module-info.class"/>
+            <zipfileset src="extlibs/commons-io-2.22.0.jar" excludes="META-INF/versions/9/module-info.class"/>
             <rule pattern="org.apache.commons.io.**" result="org.python.apache.commons.io.@1"/>
-            <zipfileset src="extlibs/failureaccess-1.0.1.jar"/>
-            <zipfileset src="extlibs/guava-33.2.1-jre.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/failureaccess-1.0.3.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/guava-33.8.0-jre.jar" excludes="META-INF/**"/>
             <rule pattern="com.google.**" result="org.python.google.@1"/>
-            <zipfileset src="extlibs/icu4j-75.1.jar"/>
+            <zipfileset src="extlibs/icu4j-77.1.jar"/>
             <rule pattern="com.ibm.icu.**" result="org.python.icu.@1"/>
-            <!-- Netty JARs currently pinned at 4.1.73 by issue #349.
-                 Later versions (tried .80, .112) produce test failures. -->
-            <zipfileset src="extlibs/netty-buffer-4.1.73.Final.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/netty-buffer-4.1.140.Final.jar" excludes="META-INF/**"/>
             <rule pattern="io.netty.**" result="org.python.netty.@1"/>
-            <zipfileset src="extlibs/netty-codec-4.1.73.Final.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/netty-codec-4.1.140.Final.jar" excludes="META-INF/**"/>
             <rule pattern="io.netty.**" result="org.python.netty.@1"/>
-            <zipfileset src="extlibs/netty-common-4.1.73.Final.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/netty-common-4.1.140.Final.jar" excludes="META-INF/**"/>
             <rule pattern="io.netty.**" result="org.python.netty.@1"/>
-            <zipfileset src="extlibs/netty-handler-4.1.73.Final.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/netty-handler-4.1.140.Final.jar" excludes="META-INF/**"/>
             <rule pattern="io.netty.**" result="org.python.netty.@1"/>
-            <zipfileset src="extlibs/netty-resolver-4.1.73.Final.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/netty-resolver-4.1.140.Final.jar" excludes="META-INF/**"/>
             <rule pattern="io.netty.**" result="org.python.netty.@1"/>
-            <zipfileset src="extlibs/netty-transport-4.1.73.Final.jar" excludes="META-INF/**"/>
+            <zipfileset src="extlibs/netty-transport-4.1.140.Final.jar" excludes="META-INF/**"/>
+            <rule pattern="io.netty.**" result="org.python.netty.@1"/>
+            <zipfileset src="extlibs/netty-transport-native-unix-common-4.1.140.Final.jar" excludes="META-INF/**"/>
             <rule pattern="io.netty.**" result="org.python.netty.@1"/>
             <zipfileset src="${extlibs.dir}/java-sizeof-0.0.5.jar"/>
             <rule pattern="com.carrotsearch.sizeof.**" result="org.python.sizeof.@1"/>
@@ -904,11 +905,11 @@ The text for an official release would continue like ...
             <zipfileset src="extlibs/jffi-x86_64-SunOS.jar"/>
             <zipfileset src="extlibs/jffi-x86_64-Windows.jar"/>
             <!-- remainder of JNR, JFFI -->
-            <zipfileset src="extlibs/jffi-1.3.14.jar"/>
-            <zipfileset src="${extlibs.dir}/jnr-constants-0.10.4.jar"/>
-            <zipfileset src="${extlibs.dir}/jnr-ffi-2.2.16.jar"/>
+            <zipfileset src="extlibs/jffi-1.4.0.jar"/>
+            <zipfileset src="${extlibs.dir}/jnr-constants-0.11.0.jar"/>
+            <zipfileset src="${extlibs.dir}/jnr-ffi-2.3.0.jar"/>
             <zipfileset src="${extlibs.dir}/jnr-netdb-1.2.0.jar"/>
-            <zipfileset src="${extlibs.dir}/jnr-posix-3.1.19.jar"/>
+            <zipfileset src="${extlibs.dir}/jnr-posix-3.2.1.jar"/>
             <zipfileset src="extlibs/xercesImpl-2.12.2.jar"
                 excludes="META-INF/services/*, org/w3c/**"/>
             <rule pattern="org.apache.xml.**" result="org.python.apache.xml.@1"/>
@@ -924,6 +925,8 @@ The text for an official release would continue like ...
                 <attribute name="Implementation-Vendor" value="Python Software Foundation"/>
                 <attribute name="Implementation-Title" value="Jython fat jar"/>
                 <attribute name="Implementation-Version" value="${jython.version}"/>
+                <attribute name="Enable-Native-Access" value="ALL-UNNAMED"/>
+                <attribute name="Add-Opens" value="java.base/java.io java.base/sun.nio.ch"/>
                 <!-- info section. ATTN: no blanks, no '.' in the names -->
                 <section name="Build-Info">
                     <attribute name="version" value="${jython.version}" />
@@ -948,6 +951,8 @@ The text for an official release would continue like ...
                 <attribute name="Implementation-Vendor" value="Python Software Foundation"/>
                 <attribute name="Implementation-Title" value="Jython fat jar with stdlib"/>
                 <attribute name="Implementation-Version" value="${jython.version}"/>
+                <attribute name="Enable-Native-Access" value="ALL-UNNAMED"/>
+                <attribute name="Add-Opens" value="java.base/java.io java.base/sun.nio.ch"/>
                 <!-- info section. ATTN: no blanks, no '.' in the names -->
                 <section name="Build-Info">
                     <attribute name="version" value="${jython.version}" />
@@ -992,6 +997,8 @@ The text for an official release would continue like ...
                 <attribute name="Implementation-Vendor" value="Python Software Foundation"/>
                 <attribute name="Implementation-Title" value="Jython"/>
                 <attribute name="Implementation-Version" value="${jython.version}"/>
+                <attribute name="Enable-Native-Access" value="ALL-UNNAMED"/>
+                <attribute name="Add-Opens" value="java.base/java.io java.base/sun.nio.ch"/>
                 <!-- info section. ATTN: no blanks, no '.' in the names -->
                 <section name="Build-Info">
                     <attribute name="version" value="${jython.version}" />
@@ -1022,6 +1029,8 @@ The text for an official release would continue like ...
                 <attribute name="Implementation-Vendor" value="Python Software Foundation"/>
                 <attribute name="Implementation-Title" value="Jython Test JAR"/>
                 <attribute name="Implementation-Version" value="${jython.version}"/>
+                <attribute name="Enable-Native-Access" value="ALL-UNNAMED"/>
+                <attribute name="Add-Opens" value="java.base/java.io java.base/sun.nio.ch"/>
                 <!-- info section. ATTN: no blanks, no '.' in the names -->
                 <section name="Build-Info">
                     <attribute name="version" value="${jython.version}" />
@@ -1071,12 +1080,10 @@ The text for an official release would continue like ...
 
     <target name="jar-sources" depends="init">
         <jar destfile="dist/${jython.sources.jar}" update="${jar.update}">
-            <fileset dir="${basedir}">
-                <exclude name="build/**" />
-                <exclude name="dist/**" />
-                <exclude name="extlibs/**" />
-                <exclude name="Doc/**" />
+            <fileset dir="${basedir}/src">
+                <exclude name="*.exe" />  <!-- launcher -->
             </fileset>
+            <fileset dir="${basedir}/build/gensrc" />
         </jar>
     </target>
 
@@ -1109,7 +1116,7 @@ The text for an official release would continue like ...
                 <include name="CoreExposed.includes" />
                 <include name="extlibs/**/*.jar" />
                 <!-- don't distribute jdbc jars -->
-                <exclude name="extlibs/mysql-connector-java-*.jar" />
+                <exclude name="extlibs/mysql-connector-j-*.jar" />
                 <exclude name="extlibs/postgresql-*.jar" />
                 <exclude name="extlibs/ifxjdbc.jar" />
                 <exclude name="extlibs/ojdbc*.jar" />
@@ -1167,6 +1174,10 @@ The text for an official release would continue like ...
             <fileset dir="${basedir}/Lib">
                 <exclude name="**/*.class"/>
             </fileset>
+            <fileset dir="${basedir}/Lib">
+                <include name="test/large_methods_272$py.class"/>
+                <include name="test/large_module_272$py.class"/>
+            </fileset>
         </copy>
     </target>
 
@@ -1200,9 +1211,7 @@ The text for an official release would continue like ...
              $dist.dir/javalib/*, to be available when using jython-dev.jar
         -->
         <copy todir="${dist.dir}/javalib">
-            <fileset dir="${basedir}/extlibs">
-                <exclude name="profile.properties"/>
-            </fileset>
+            <fileset dir="${basedir}/extlibs"/>
             <fileset dir="${build.dir}">
                 <include name="*.jar"/>
                 <include name="*.properties"/>
@@ -1290,9 +1299,27 @@ The text for an official release would continue like ...
     <target name="test" depends="clean-test, javatest, launchertest, regrtest, modjytest"
         description="run all the tests"/>
 
+    <target name="test-built"
+            depends="init, clean-test, javatest-built, launchertest-built, regrtest-built, modjytest-built"
+            description="run all the tests against an existing built dist without rebuilding"/>
+
     <target name="singlejavatest" depends="compile-test, expose"
         description="run a single JUnit test (specify with -Dtest=classname)">
         <junit haltonfailure="true" fork="true">
+            <formatter type="brief" usefile="false"/>
+            <sysproperty key="python.cachedir.skip" value="true"/>
+            <sysproperty key="python.home" value="${dist.dir}"/>
+            <classpath refid="test.classpath"/>
+            <batchtest skipNonTests="true">
+                <fileset dir="${test.source.dir}" includes="**/${test}.java"/>
+            </batchtest>
+        </junit>
+    </target>
+
+    <target name="debugjavatest" depends="compile-test, expose"
+        description="remotely debug a single JUnit test (specify with -Dtest=classname)">
+        <junit haltonfailure="true" fork="true">
+            <jvmarg value="-agentlib:jdwp=transport=dt_socket,server=y,address=8000,suspend=y"/>
             <formatter type="brief" usefile="false"/>
             <sysproperty key="python.cachedir.skip" value="true"/>
             <sysproperty key="python.home" value="${dist.dir}"/>
@@ -1321,7 +1348,13 @@ The text for an official release would continue like ...
             description="run all the JUnit tests">
     </target>
 
-    <target name="javatest-basepath" depends="developer-build">
+    <target name="javatest-built" depends="javatest-basepath-built, javatest-import-built"
+            description="run all the JUnit tests against an existing built dist">
+    </target>
+
+    <target name="javatest-basepath" depends="developer-build, javatest-basepath-built"/>
+
+    <target name="javatest-basepath-built" depends="init">
         <mkdir dir="${junit.reports}"/>
         <junit haltonfailure="true" fork="true" printsummary="true">
             <formatter type="xml"/>
@@ -1341,8 +1374,11 @@ The text for an official release would continue like ...
         </junit>
     </target>
 
-    <target name="javatest-import" depends="developer-build"
+    <target name="javatest-import" depends="developer-build, javatest-import-built"
             description="run all the JUnit tests that need tests/python in the path.">
+    </target>
+
+    <target name="javatest-import-built" depends="init">
         <mkdir dir="${junit.reports}"/>
         <junit haltonfailure="true" fork="true" printsummary="true">
             <formatter type="xml"/>
@@ -1424,15 +1460,19 @@ The text for an official release would continue like ...
         </junit>
     </target>
 
-    <target name="modjytest" depends="developer-build">
+    <target name="modjytest" depends="developer-build, modjytest-built"/>
+
+    <target name="modjytest-built" depends="init">
         <ant dir="tests/modjy">
             <property name="jython_home" value="${dist.dir}"/>
             <property name="mockrunner_home" value="${extlibs.dir}/mockrunner-0.4.1"/>
         </ant>
     </target>
 
-    <target name="launchertest" depends="developer-build" if="os.family.unix">
-      <exec executable="${test.shell.dir}/test-jython.sh">
+    <target name="launchertest" depends="developer-build, launchertest-built" if="os.family.unix"/>
+
+    <target name="launchertest-built" depends="init" if="os.family.unix">
+      <exec executable="${test.shell.dir}/test-jython.sh" failonerror="true">
         <arg value="${dist.dir}"/>
       </exec>
     </target>
@@ -1441,7 +1481,7 @@ The text for an official release would continue like ...
         description="identify the versions of Jython and its platform (needs developer-build)"/>
 
     <target name="versions-unix" if="os.family.unix">
-        <exec executable="${dist.dir}/bin/jython">
+        <exec executable="${dist.dir}/bin/jython" failonerror="true">
             <env key="JAVA_OPTS" value="-Duser.language=en -Duser.region=US"/>
             <arg value="-c"/>
             <arg value="import sys, platform; print sys.version; print platform.java_ver()"/>
@@ -1450,18 +1490,21 @@ The text for an official release would continue like ...
 
     <target name="versions-windows" if="os.family.windows">
         <mkdir dir="${junit.reports}"/>
-        <exec executable="${dist.dir}/bin/jython.exe">
+        <exec executable="${dist.dir}/bin/jython.exe" failonerror="true">
             <arg value="-c"/>
             <arg value="import sys, platform; print sys.version; print platform.java_ver()"/>
         </exec>
     </target>
 
-    <target name="regrtest" depends="developer-build, regrtest-unix, regrtest-windows"
+    <target name="regrtest" depends="developer-build, regrtest-built"
         description="run Python tests expected to work on Jython"/>
+
+    <target name="regrtest-built" depends="init, regrtest-unix, regrtest-windows"
+        description="run Python tests against an existing built dist"/>
 
     <target name="regrtest-unix" if="os.family.unix">
         <mkdir dir="${junit.reports}"/>
-        <exec executable="${dist.dir}/bin/jython">
+        <exec executable="${dist.dir}/bin/jython" failonerror="true">
             <env key="JAVA_OPTS" value="-Duser.language=en -Duser.region=US"/>
             <arg value="${dist.dir}/Lib/test/regrtest.py"/>
             <!-- Only run the tests that are expected to work on Jython -->
@@ -1475,7 +1518,7 @@ The text for an official release would continue like ...
 
     <target name="regrtest-windows" if="os.family.windows">
         <mkdir dir="${junit.reports}"/>
-        <exec executable="${dist.dir}/bin/jython.exe">
+        <exec executable="${dist.dir}/bin/jython.exe" failonerror="true">
             <arg value="${dist.dir}/Lib/test/regrtest.py"/>
             <!-- Only run the tests that are expected to work on Jython -->
             <arg value="--expected"/>
@@ -1492,7 +1535,7 @@ The text for an official release would continue like ...
 
     <target name="regrtest-unix-file" if="os.family.unix">
         <mkdir dir="${junit.reports}"/>
-        <exec executable="${dist.dir}/bin/jython">
+        <exec executable="${dist.dir}/bin/jython" failonerror="true">
             <env key="JAVA_OPTS" value="-Duser.language=en -Duser.region=US"/>
             <arg value="${dist.dir}/Lib/test/regrtest.py"/>
             <arg value="--junit-xml"/>
@@ -1508,7 +1551,7 @@ The text for an official release would continue like ...
 
     <target name="regrtest-windows-file" if="os.family.windows">
         <mkdir dir="${junit.reports}"/>
-        <exec executable="${dist.dir}/bin/jython.exe">
+        <exec executable="${dist.dir}/bin/jython.exe" failonerror="true">
             <arg value="${dist.dir}/Lib/test/regrtest.py"/>
             <arg value="--junit-xml"/>
             <arg value="${junit.reports}"/>

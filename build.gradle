@@ -45,7 +45,7 @@ import java.text.SimpleDateFormat
 // Versions are specified in this grammar:
 // <major> . <minor> ( . <micro> )? ( <release> <serial> )? ( - <word> )?
 
-version = '2.7.5a1'
+version = '2.7.6a1'
 
 // Valid examples (please preserve in comments):
 //version = '2.7.2a2'
@@ -88,6 +88,34 @@ ext {
     buildTestLibDir = "$buildDir/resources/test/Lib/"
     compiledLibDir = "$buildDir/resources/main/Lib/"
     compiledTestLibDir = "$buildDir/resources/test/Lib/"
+}
+
+
+// Collect extra arguments for the JVM in the test task
+ext.jythonTestJvmArgs = []
+
+// Explicitly provided in a property
+def extraJythonTestJavaOpts = findProperty('jython.test.java.opts')
+if (extraJythonTestJavaOpts) {
+    ext.jythonTestJvmArgs.addAll(
+        extraJythonTestJavaOpts.toString().trim().split(/\s+/).findAll { it })
+}
+
+// JVM aguments necessitated by later versions of Java
+// FIXME: Gradle 7.4.2 returns at most 21 here even on Java 25.
+// (Fix by updating Gradle: the code is correct and the warnings harmless.)
+def currentJavaMajor = JavaVersion.current().majorVersion as int
+if (currentJavaMajor >= 9) {
+    ext.jythonTestJvmArgs.addAll([
+        '--add-opens=java.base/java.io=ALL-UNNAMED',
+        '--add-opens=java.base/sun.nio.ch=ALL-UNNAMED'
+    ])
+}
+if (currentJavaMajor >= 25) {
+    ext.jythonTestJvmArgs.addAll([
+        '--enable-native-access=ALL-UNNAMED',
+        '--sun-misc-unsafe-memory-access=allow'
+    ])
 }
 
 
@@ -147,45 +175,46 @@ dependencies {
      * not bundled with Jython. Applications needing them can cite these or a
      * version they prefer.
      */
-    //implementation 'mysql:mysql-connector-java:5.1.42'
-    //implementation 'org.postgresql:postgresql:42.1.1.jre7'
+    //implementation 'com.mysql:mysql-connector-j:9.7.0'
+    //implementation 'org.postgresql:postgresql:42.7.13'
 
     // pin to Antlr 3 until we upgrade parsing
     antlr 'org.antlr:antlr:3.5.3'
     implementation 'org.antlr:antlr-runtime:3.5.3'
 
-    implementation 'org.apache.commons:commons-compress:1.26.2'
-    implementation 'commons-io:commons-io:2.16.1'
+    implementation 'org.apache.commons:commons-compress:1.28.0'
+    implementation 'commons-io:commons-io:2.22.0'
 
-    implementation 'org.bouncycastle:bcpkix-jdk18on:1.78.1'
-    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
+    implementation 'org.bouncycastle:bcpkix-jdk18on:1.85'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.85'
 
-    implementation 'org.ow2.asm:asm:9.7'
-    implementation 'org.ow2.asm:asm-commons:9.7'
-    implementation 'org.ow2.asm:asm-util:9.7'
+    implementation 'org.ow2.asm:asm:9.10.1'
+    implementation 'org.ow2.asm:asm-commons:9.10.1'
+    implementation 'org.ow2.asm:asm-util:9.10.1'
 
-    implementation 'com.google.guava:guava:33.2.1-jre'
- 
-    implementation 'com.ibm.icu:icu4j:75.1'
+    implementation 'com.google.guava:guava:33.8.0-jre'
+
+    // Pin icu4j to latest 77.x until Jython moves to Java 11.
+    // https://unicode-org.github.io/icu/download/77.html
+    implementation 'com.ibm.icu:icu4j:77.1'
 
     implementation 'com.carrotsearch:java-sizeof:0.0.5'
 
-    implementation 'com.github.jnr:jffi:1.3.14'
-    implementation 'com.github.jnr:jnr-constants:0.10.4'
-    implementation 'com.github.jnr:jnr-ffi:2.2.16'
+    implementation 'com.github.jnr:jffi:1.4.0'
+    implementation 'com.github.jnr:jnr-constants:0.11.0'
+    implementation 'com.github.jnr:jnr-ffi:2.3.0'
     implementation 'com.github.jnr:jnr-netdb:1.2.0'
-    implementation 'com.github.jnr:jnr-posix:3.1.19'
+    implementation 'com.github.jnr:jnr-posix:3.2.1'
 
     implementation 'jline:jline:2.14.6'
 
-    // Netty JARs currently pinned at 4.1.73 by issue #349.
-    // Later versions (tried .80, .112) produce test failures.
-    implementation 'io.netty:netty-buffer:4.1.73.Final'
-    implementation 'io.netty:netty-codec:4.1.73.Final'
-    implementation 'io.netty:netty-common:4.1.73.Final'
-    implementation 'io.netty:netty-handler:4.1.73.Final'
-    implementation 'io.netty:netty-resolver:4.1.73.Final'
-    implementation 'io.netty:netty-transport:4.1.73.Final'
+    implementation 'io.netty:netty-buffer:4.1.140.Final'
+    implementation 'io.netty:netty-codec:4.1.140.Final'
+    implementation 'io.netty:netty-common:4.1.140.Final'
+    implementation 'io.netty:netty-handler:4.1.140.Final'
+    implementation 'io.netty:netty-resolver:4.1.140.Final'
+    implementation 'io.netty:netty-transport:4.1.140.Final'
+    implementation 'io.netty:netty-transport-native-unix-common:4.1.140.Final'
 
     // Used implicitly in the Ant build, must be explicit here
     implementation 'org.apache.ant:ant:1.10.14'
@@ -483,8 +512,14 @@ task mergePythonLib(
 
     // Copy Jython Lib, with precedence over CPython files of the same name
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
-    from libJython
-    exclude '**/*.class'
+    from(libJython) {
+        exclude '**/*.class'
+    }
+    from(libJython) {
+        // re-include these in a separate block to avoid interference with exclude
+        include 'test/large_methods_272$py.class'
+        include 'test/large_module_272$py.class'
+    }
 
     // Allow Gradle to infer the need to regenerate the outputs
     inputs.dir libJython
@@ -539,10 +574,17 @@ task copyTestLib(
         dependsOn: mergePythonLib,
         description: 'Copy merged Python library (tests only)') {
     into buildTestLibDir
-    from pythonLibDir
-    exclude '**/*.pyd', '**/*.class' // test material includes .pyc files
-    // Include only tests and test material
-    include libTestSpecs
+
+    from(pythonLibDir) {
+        exclude '**/*.pyd', '**/*.class' // test material includes .pyc files
+        // Include only tests and test material
+        include libTestSpecs
+    }
+    from(pythonLibDir) {
+        // re-include these in a separate block to avoid interference with exclude
+        include 'test/large_methods_272$py.class'
+        include 'test/large_module_272$py.class'
+    }
 }
 
 // Attach this task to processResources
@@ -650,7 +692,9 @@ jar {
         attributes ([
             'Main-Class': 'org.python.util.jython',
             'Built-By': 'build.gradle',
-            'Automatic-Module-Name': 'org.python.jython2'
+            'Automatic-Module-Name': 'org.python.jython2',
+            'Enable-Native-Access': 'ALL-UNNAMED',
+            'Add-Opens': 'java.base/java.io java.base/sun.nio.ch'
         ])
 
         attributes( [ // Build-Info section
@@ -683,6 +727,8 @@ task testJar(type: Jar) {
         attributes ([
             //'Main-Class': 'org.python.util.jython',
             'Built-By': 'build.gradle',
+            'Enable-Native-Access': 'ALL-UNNAMED',
+            'Add-Opens': 'java.base/java.io java.base/sun.nio.ch'
         ])
 
         attributes( [ // Build-Info section
@@ -863,6 +909,7 @@ test {
     systemProperty 'python.cachedir', "${project.buildDir}/cachedir"
     // Logging level: default is message=INFO
     //systemProperty 'python.verbose', 'CONFIG'
+    jvmArgs project.ext.jythonTestJvmArgs
 
     include '**/*Test*'
 
@@ -889,7 +936,10 @@ test {
     exclude 'org/python/util/InterpreterTest.class'
 
     doFirst {
-        println "systemProperties = $systemProperties"
+        println " systemProperties = $systemProperties"
+        println "      JavaVersion = ${JavaVersion.current()}"
+        println "jythonTestJvmArgs = ${project.ext.jythonTestJvmArgs}"
+        println "       allJvmArgs = ${allJvmArgs}"
     }
 
 }

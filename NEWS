@@ -10,26 +10,86 @@ For more details, three sources are available according to type:
  - [ GH-n ], please see https://github.com/jython/jython.
  - [ FM-n ], please see https://github.com/jython/frozen-mirror.
 
+ ==============================================================================
+Jython 2.7.6
+==============================================================================
+
+New Features
+
+    - Description
+
+
+Jython 2.7.6a1 Bugs fixed
+
+    - [ GH-NNN ] Title
+
+
 ==============================================================================
 Jython 2.7.5
 ==============================================================================
 
 New Features
 
+    - Java 25 is supported when running Jython built for its lowest supported
+      Java bytecode level. The launchers add the Java 25 native-access options
+      needed by Jython's native dependencies, and so must some tests. Related
+      fixes include locale expectations, float repr accuracy, skipping
+      SecurityManager tests, and other test improvements.
+
+    - Windows code page 65001 detection and support as UTF-8.
+
     - Servlet support is updated to use the jakarta namespace. As part of this
       change, the classes org.python.util.PyServlet, org.python.util.PyFilter
       and org.python.util.PyServletInitializer have been relocated to a new
       package org.python.servlet. Users should double-check that this change is
       adjusted in their config if necessary.
+
       The relocation allows adding the old classes (with javax.servlet imports)
       to the classpath on top of jython.jar without name conflict. In many cases
       this should suffice to retain workability of a legacy setup if needed.
 
-    - Upgrade of jffi to 1.3.14 eliminates the need for sun.misc.Unsafe, which is
+    - Upgrade of jffi to 1.3.15 eliminates the need for sun.misc.Unsafe, which is
       deprecated for removal in Java 26. See https://github.com/jnr/jffi/issues/165
 
-Jython 2.7.5a1 Bugs fixed
+    - zxJDBC has been modernised. Related optional tests (Lib/test/zxjdbc) now
+      pass again. The bundled MySQL driver has been updated to the new Maven
+      location (mysql:mysql-connector-java -> com.mysql:mysql-connector-j) and
+      zxJDBC was refactored accordingly.
+
+    - A modified strategy is offered (as an opt-in) for matching calls
+      to Java methods when a varargs parameter is present (declared T... in
+      Java). Opt in by setting python.options.reflectedArgsLegacyMode=false in
+      the registry or on the command line. The default (for now) is true.
+
+
+Jython 2.7.5 is unchanged from 2.7.5rc2
+
+    We note a known defect [GH-478] affecting older Linux platforms that Netty
+    4.1.140 unintentionally requires glibc 2.33 or later (vs 2.19). It should be
+    possible for affected users to work around this by updating to Netty 4.1.141
+    or later in the installed or build-time environment. We expect to have a
+    later Netty version, reverting the error, in Jython v2.7.6.
+
+Jython 2.7.5rc2 Bugs fixed
+    - [ GH-473 ] Update JARs for Netty (4.1.140) and Guava (33.8.0)
+
+Jython 2.7.5rc1 is unchanged from 2.7.5b1
+
+Jython 2.7.5b1 Bugs fixed
+    - [ GH-452 ] Incorrect construction of release JARs
+    - [ GH-443 ] Implement safe default configuration for XML parser (CVE-2026-81873)
+    - [ GH-434 ] CVE-2023-34462(CVSS 6.5), CVE-2022-41915(CVSS 6.5) Jython 2.7.4 using a vulnerable Netty version 4.1.173.Final
+    - [ GH-430 ] CVE-2026-5598 (CVSS 8.9) - Jython 2.7.4 using a vulnerable Bouncy Castle version 1.78.1
+    - [ GH-416 ] Solve serialization backward incompatibility of oversized methods and functions
+    - [ GH-413 ] Java 25 compatibility regressions.
+    - [ GH-404 ] Windows code page 65001 (UTF-8) not supported by Jython
+    - [ GH-388 ] @ExposedType annotation should be @Documented
+    - [ GH-384 ] Console encoding inferred incorrectly on Java 21
     - [ GH-382 ] Java EE Servlet Namespace Has Been Changed From javax.servlet to jakarta.servlet
+    - [ GH-356 ] _ast.astlist.__add__ leads to Java exception
+    - [ GH-349 ] Updating Netty JARs leads to errors in test_httplib and others
+    - [ GH-335 ] Method resolution for overridden variable arity changed
+    - [ GH-234 ] Clarification on compile (Module or method too large)
     - [ GH-84 ] PyServlet Will Need To Use The jakarta.servlet Namespace #84
 
 
