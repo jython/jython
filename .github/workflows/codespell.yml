@@ -18,4 +18,6 @@ jobs:
     - run: pip install codespell
     - run: codespell --count --ignore-words=Misc/codespell/words.ignore
                   NEWS README.md README.txt LICENSE.txt Misc/INDEX Misc/codespell/README
+    - run: codespell --count --ignore-words=InternalDocs/codespell.ignore InternalDocs
+    - run: codespell --count --ignore-words=ProcessDocs/codespell.ignore ProcessDocs
 
