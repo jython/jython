@@ -74,8 +74,33 @@ class OperatorTestCase(unittest.TestCase):
                          (type(obj), func.__name__, result))
 
 
+class CompareDigestTestCase(unittest.TestCase):
+    # Cases beyond CPython's test_hmac.CompareDigestTestCase
+
+    def test_unicode_beyond_ascii(self):
+        cd = operator._compare_digest
+        self.assertTrue(cd(u'h\xe9\U0001f600', u'h\xe9\U0001f600'))
+        self.assertFalse(cd(u'h\xe9\U0001f600', u'h\xe9\U0001f601'))
+        self.assertFalse(cd(u'h\xe9', u'h\xe9!'))
+
+    def test_wide_array_items(self):
+        # Compared byte for byte, whatever the item size (CPython 2 rejects arrays)
+        from array import array
+        cd = operator._compare_digest
+        self.assertTrue(cd(array('i', [1, 2]), array('i', [1, 2])))
+        self.assertFalse(cd(array('i', [1, 2]), array('i', [1, 3])))
+        self.assertTrue(cd(array('i', [1]), array('i', [1]).tostring()))
+        self.assertFalse(cd(array('h', [1, 2]), array('i', [1, 2])))
+
+    def test_different_lengths(self):
+        cd = operator._compare_digest
+        self.assertFalse(cd('', 'a'))
+        self.assertFalse(cd('a', ''))
+        self.assertTrue(cd('', ''))
+
+
 def test_main():
-    test_support.run_unittest(OperatorTestCase)
+    test_support.run_unittest(OperatorTestCase, CompareDigestTestCase)
 
 
 if __name__ == "__main__":

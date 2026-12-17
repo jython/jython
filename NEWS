@@ -16,7 +16,11 @@ Jython 2.7.6
 
 New Features
 
-    - Description
+    - hmac.compare_digest (timing-safe comparison) and hashlib.pbkdf2_hmac are
+      added, as in CPython 2.7.18. hmac.py and hashlib.py, and their tests, are
+      updated to their CPython 2.7.18 versions. pbkdf2_hmac is implemented in
+      Java and gives the same results as CPython built with OpenSSL. Hash
+      objects now also accept bytearray, memoryview and buffer, as CPython.
 
 
 Jython 2.7.6a1 Bugs fixed
