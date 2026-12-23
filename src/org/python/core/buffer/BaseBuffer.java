@@ -598,7 +598,7 @@ public abstract class BaseBuffer implements PyBuffer {
      * {@link #releaseAction()}.
      */
     @Override
-    public void release() {
+    public synchronized void release() {
         if (--exports == 0) {
             // This is a final release.
             releaseAction();
@@ -620,7 +620,7 @@ public abstract class BaseBuffer implements PyBuffer {
     }
 
     @Override
-    public boolean isReleased() {
+    public synchronized boolean isReleased() {
         return exports <= 0;
     }
 

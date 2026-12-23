@@ -2625,6 +2625,10 @@ public class PyArray extends PySequence implements Cloneable, BufferProtocol, Tr
      * resizing</b> the array. This prohibition is not only on the consumer of the view but extends
      * to operations on the underlying array, such as {@link #insert(int, PyObject)} or
      * {@link #pop()}.
+     * <p>
+     * When the items are not single bytes (type code other than 'b'), the {@code PyBuffer} is
+     * instead a read-only copy of the content at the time of the call. It does not follow later
+     * changes to the array, and so does not prohibit resizing.
      */
     @Override
     public synchronized PyBuffer getBuffer(int flags) {
@@ -2632,20 +2636,23 @@ public class PyArray extends PySequence implements Cloneable, BufferProtocol, Tr
         if ((flags & ~PyBUF.WRITABLE) == PyBUF.SIMPLE) {
             // Client requests a flat byte-oriented read-view, typically from buffer(a).
 
+            if (itemClass != Byte.TYPE) {
+                /*
+                 * As the client only intends to read, fake the answer with a String. This is a
+                 * snapshot, so we must not keep it for re-use: the array may change meanwhile.
+                 */
+                return new SimpleStringBuffer(flags, this, tostring());
+            }
+
             // If we have already exported a buffer it may still be available for re-use
             BaseBuffer pybuf = getExistingBuffer(flags);
 
             if (pybuf == null) {
                 // No existing export we can re-use: create a new one (acts as unsigned)
-                if (itemClass == Byte.TYPE) {
-                    // This is byte data, so we can export directly
-                    byte[] storage = (byte[]) data;
-                    int size = delegate.getSize();
-                    pybuf = new SimpleBuffer(flags, this, storage, 0, size);
-                } else {
-                    // As the client only intends to read, fake the answer with a String
-                    pybuf = new SimpleStringBuffer(flags, this, tostring());
-                }
+                // This is byte data, so we can export directly
+                byte[] storage = (byte[]) data;
+                int size = delegate.getSize();
+                pybuf = new SimpleBuffer(flags, this, storage, 0, size);
                 // Hold a reference for possible re-use
                 export = new WeakReference<BaseBuffer>(pybuf);
             }
