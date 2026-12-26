@@ -157,6 +157,28 @@ class SocketOptionsTest(unittest.TestCase):
         self.assertEqual(socket.SOL_TCP, socket.IPPROTO_TCP)
 
 
+class ServerSocketCloseTest(unittest.TestCase):
+
+    def test_port_free_after_close(self):
+        # As CPython, close() of a listening socket frees its port before returning, so a
+        # server can listen again on the same port at once.
+        for host in ('127.0.0.1', ''):
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.bind((host, 0))
+            sock.listen(1)
+            port = sock.getsockname()[1]
+            for i in range(20):
+                sock.close()
+                sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                sock.bind((host, port))
+                try:
+                    sock.listen(1)
+                except socket.error as e:
+                    sock.close()
+                    self.fail("listen() %d on %r after close() raised %s" % (i, host, e))
+            sock.close()
+
+
 class TimedBasicTCPTest(SocketConnectedTest):
 
     BIG_SIZE = test_support.SOCK_MAX_SIZE // 3 + 1
@@ -395,6 +417,7 @@ def test_main():
             SocketConnectTest,
             SSLSocketConnectTest,
             SocketOptionsTest,
+            ServerSocketCloseTest,
             TimedBasicTCPTest,
             BasicTCPUnicodeTest,
             BasicUDPUnicodeTest,

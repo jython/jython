@@ -1117,6 +1117,12 @@ class _realsocket(object):
 
             close_future = self.channel.close()
             close_future.addListener(self._finish_closing)
+            if (self.socket_type == SERVER_SOCKET
+                    and not self.channel.eventLoop().inEventLoop()):
+                # CPython frees the port before close() returns, because it closes the
+                # OS socket at once. NIO releases a registered channel's socket only on
+                # deregistration, so wait for the parent group to shut down.
+                self.parent_group.terminationFuture().awaitUninterruptibly(5, TimeUnit.SECONDS)
 
     def _finish_closing(self, _):
         if self.socket_type == SERVER_SOCKET:
