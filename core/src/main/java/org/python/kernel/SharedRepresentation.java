@@ -56,7 +56,7 @@ class SharedRepresentation extends Representation {
      * <p>
      * However, they will all have the same the canonical class, of which
      * their Java representation class {@link #javaClass()} is a proper
-     * subclass in Java. This design allows us to re-use an existing
+     * subclass in Java. This design allows us to reuse an existing
      * representation, whenever that is possible. The constraint is the same
      * (we think) as the "layout" constraint in CPython.
      *
