@@ -321,9 +321,9 @@ public abstract class Representation implements Constructible {
      * SpecialMethod will discover the cache automatically and the type
      * system will use it.
      *
-     * Those accessors that return only a generic handle do not depend on
-     * the Representation (this) and could be declared static. (The IDE may
-     * inform you of this.) Client code should then change to call the
+     * Those accessors that only ever return a generic handle do not depend
+     * on the Representation (this) and could be declared static. (The IDE
+     * may inform you of this.) Client code should then change to call the
      * accessor as a static method in Representation, without calling
      * PyType.getRepresentation(). That would be an improvement, but is
      * premature until the choice of what to cache settles down.
