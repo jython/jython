@@ -3,6 +3,8 @@
 package org.python.core;
 
 import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodHandles.Lookup;
+import java.lang.invoke.MethodHandles.Lookup.ClassOption;
 import java.nio.ByteBuffer;
 import java.util.AbstractList;
 import java.util.Arrays;
@@ -37,6 +39,7 @@ public class PyBytes extends AbstractList<Integer> implements WithClass {
     protected final PyType type;
 
     /** The elements of the {@code bytes}. */
+    // TODO make value private
     final byte[] value;
 
     /**
@@ -195,11 +198,34 @@ public class PyBytes extends AbstractList<Integer> implements WithClass {
     public PySequence.OfInt asSequence() { return delegate; }
 
     /**
-     * Return the contents of the object as an array of of {@code byte}.
+     * Return the contents of the object as an array of {@code byte}.
      *
      * @return array of {@code byte}
      */
     public byte[] asByteArray() { return Arrays.copyOf(value, value.length); }
+
+    /**
+     * Load the contents of this {@code bytes} object as a JVM class
+     * compiled from Python source. The supplied {@code Lookup} object must
+     * have sufficient privilege to define a class in the package that that
+     * the class definition claims to belong to.
+     * <p>
+     * This is the copy-free equivalent of: <pre>
+     * return lookup.defineHiddenClass(this.asByteArray(),
+     *         initialize, options);
+     * </pre>
+     *
+     * @param lookup with privilege to create the class
+     * @param initialize the class
+     * @param options passed on to {@code Lookup.defineHiddenClass}
+     * @return Lookup on the class defined by this {@code bytes}.
+     * @throws IllegalAccessException if the run-time lacks privilege needed
+     *     to create a class in the claimed package.
+     */
+    public Lookup defineHiddenClass(Lookup lookup, boolean initialize, ClassOption... options)
+            throws IllegalAccessException {
+        return lookup.defineHiddenClass(value, initialize, options);
+    }
 
     // Plumbing -------------------------------------------------------
 

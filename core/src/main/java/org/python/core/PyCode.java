@@ -25,7 +25,8 @@ import org.python.types.WithClass;
  * Python byte code. While we represent compiled code of any kind as a
  * Python {@code code} object, not all attributes documented in the
  * Python data model will be meaningful in every implementation of
- * {@code PyCode}.
+ * {@code PyCode}. This base class holds (and exposes) attributes common
+ * to all Python {@code code} objects.
  * <p>
  * The abstract base {@code PyCode} has a need to store fewer attributes
  * than the concrete CPython {@code code} object, where the only
@@ -33,6 +34,18 @@ import org.python.types.WithClass;
  * from one version to the next. We provide get-methods matching all
  * those of CPython, and each concrete class can override them where
  * meaningful.
+ * <p>
+ * We caution the reader that while Python has gradually clarified the
+ * terms it uses to refer to frame variables, the names of the
+ * attributes of {@code frame} and {@code code} objects were chosen a
+ * long time earlier and often prove misleading.
+ */
+// FIXME Python attribute names misled the implementation (I think)
+/*
+ * Fix the documentation. Even CPython has this wrong in places. In the
+ * end, we may have to reverse-engineer CPython (again). Document it
+ * correctly, then the implementation, matching both to the behaviour of
+ * CPython.
  */
 // Compare CPython PyCodeObject in codeobject.c
 public abstract class PyCode implements WithClass {
@@ -40,6 +53,7 @@ public abstract class PyCode implements WithClass {
     /** The Python type {@code code}. */
     public static final PyType TYPE = PyType.fromSpec( //
             new TypeSpec("code", MethodHandles.lookup()));
+
     /*
      * It is not easy to say, while there is only one concrete sub-class to
      * learn from, which attributes may safely be be in the base, and which
@@ -61,16 +75,6 @@ public abstract class PyCode implements WithClass {
     @Member("co_qualname")
     final String qualname;
 
-    /** Number of positional parameters (not counting {@code *args}). */
-    @Member("co_argcount")
-    final int argcount;
-    /** Number of positional-only parameters. */
-    @Member("co_posonlyargcount")
-    final int posonlyargcount;
-    /** Number of keyword-only parameters. */
-    @Member("co_kwonlyargcount")
-    final int kwonlyargcount;
-
     /** First source line number of this code. */
     final int firstlineno;
 
@@ -80,17 +84,17 @@ public abstract class PyCode implements WithClass {
     /** Names referenced in the code. Not {@code null}. */
     final String[] names;
 
-    // Construct with arrays not tuples.
     /**
-     * Full constructor. The {@link #flags} of the code are supplied here as
-     * CPython reports them: as a bit array in an integer, but the
-     * constructor makes a conversion, and it is the {@link #flags} which
-     * should be used at the Java level.
+     * Constructor for the common base of Python {@code code} objects. Where
+     * the parameters map directly to an attribute of the code object, that
+     * is the best way to explain them. Local variable name and type
+     * information (see {@link #layout()}) is dealt with in an
+     * implementation-specific way by the concrete sub-classes.
      * <p>
-     * Where the parameters map directly to an attribute of the code object,
-     * that is the best way to explain them. Note that this factory method
-     * is tuned to the needs of {@code marshal.read} where the serialised
-     * form makes no secret of the version-specific implementation details.
+     * The {@link #flags} of the code are de-serialised as CPython reports
+     * them: as a bit array in an integer, but the constructor expects a
+     * converted {@code EnumSet<CodeFlag>}, stored as {@link #flags}, that
+     * should be used at the Java level.
      *
      * @param filename {@code co_filename}
      * @param name {@code co_name}
@@ -101,31 +105,18 @@ public abstract class PyCode implements WithClass {
      *
      * @param consts {@code co_consts}
      * @param names {@code co_names}
-     *
-     * @param argcount {@code co_argcount} the number of positional
-     *     parameters (including positional-only arguments and arguments
-     *     with default values)
-     * @param posonlyargcount {@code co_posonlyargcount} the number of
-     *     positional-only arguments (including arguments with default
-     *     values)
-     * @param kwonlyargcount {@code co_kwonlyargcount} the number of
-     *     keyword-only arguments (including arguments with default values)
      */
     public PyCode( //
-            // Grouped as _PyCodeConstructor in pycore_code.h
             // Metadata
             String filename, String name, String qualname, //
             EnumSet<CodeFlag> flags,
-            // The code (not seeing actual byte code in abstract base)
-            int firstlineno, // ??? sensible given filename
-            // Used by the code
-            Object[] consts, String[] names, //
-            // Parameter navigation with varnames
-            int argcount, int posonlyargcount, int kwonlyargcount) {
-        this.argcount = argcount;
-        this.posonlyargcount = posonlyargcount;
-        this.kwonlyargcount = kwonlyargcount;
 
+            // The code (not seeing actual byte code in abstract base)
+            int firstlineno,
+
+            // Constants used by the code
+            Object[] consts, String[] names //
+    ) {
         this.flags = flags;
         this.consts = consts;
 
@@ -137,57 +128,53 @@ public abstract class PyCode implements WithClass {
         this.firstlineno = firstlineno;
     }
 
+    // Java API ------------------------------------------------------
+
+    @Override
+    public String toString() { return PyUtil.defaultToString(this); }
+
     @Override
     public PyType getType() { return TYPE; }
 
     /**
-     * Traits characterising local variables of the frame this code object
-     * will produce.
-     */
-    enum VariableTrait {
-        /**
-         * Belongs in {@code co_varnames}. For legacy reasons this means
-         * parameters to the function (even if they are also cell variables),
-         * and other local variables that are not cells (or free).
-         */
-        PLAIN,
-        /**
-         * Belongs in {@code co_cellvars}. This means the non-free cell
-         * variables, even if they are also parameters to the function, in which
-         * case they have the {@link #PLAIN} trait too.
-         */
-        CELL,
-        /**
-         * Belongs in {@code co_freevars}. These are just the free cell
-         * variables. (They cannot also be parameters.)
-         */
-        FREE
-    }
-
-    /**
      * Interface on a store of information about the variables required by a
      * code object and where they will be stored in the frame it creates.
-     * This interface abstracts the the storage layout of any concrete
+     * This interface abstracts the storage layout of any concrete
      * implementation of {@link PyCode} or {@link PyFrame} and the
-     * description the latter must be able to make of its local variables in
-     * the Python API of a {@code code} object. This allows us to treat code
-     * objects the same way, whether they contain Python 3.11 byte code or
-     * Java byte code.
+     * description the {@code code} object must be able to make of its local
+     * variables in the Python API.
      * <p>
-     * It is used to, for example, initialise the {@code frame} of a
-     * function call, and to compute the name tuples of a {@link PyCode} and
-     * the argument parser is uses.
+     * It is used to initialise the {@code frame} of a function call, to
+     * compute the name tuples of a {@link PyCode}, and to construct the
+     * argument parser that the function uses. This allows us to treat code
+     * objects the same way, whether they contain Python byte code or Java
+     * byte code, and (to an extent) whether for Python 3.11 or some other
+     * version.
+     * <p>
+     * Most of the difference between the code objects for different
+     * versions of Python is in the structure of the associated frame, and
+     * the arguments given to the {@code code} object constructor to
+     * describe it.
      */
-    interface Layout {
+    // TODO slim this down and replace Stream with Iterator.
+    // Also, fix nomenclature: not "local variables".
+    public interface Layout {
 
-        /** @return total number of local variables. */
+        /**
+         * Return the total number of local {@code and closure} variables. This
+         * is all the variable from which a frame must allocate space for
+         * reference, whether to a value or to a cell.
+         *
+         * @return total number of local and closure variables.
+         */
         default int size() {
             // This can't overflow since it is the size of an array.
             return (int)localnames().count();
         }
 
         /**
-         * Return name of one local frame variable.
+         * Return name of one local frame variable by index. The maximum valid
+         * index is {@link #size()}-1.
          *
          * @param index of variable
          * @return name of one variable.
@@ -195,12 +182,48 @@ public abstract class PyCode implements WithClass {
         String name(int index);
 
         /**
-         * Return the {@link VariableTrait}s of the variable at a given index .
+         * The variable at the given index should appear in
+         * {@link PyCode#co_varnames()}. This means that the variable is defined
+         * in this scope, and not a cell variable, or it is a parameter (which
+         * may be a cell variable). This complicated definition is for legacy
+         * reasons in Python.
          *
          * @param index of variable
-         * @return traits of the local variable
+         * @return whether it should appear in {@code co_varnames()}.
          */
-        EnumSet<VariableTrait> traits(int index);
+        // Compare CO_FAST_LOCAL in CPython pycore_code.h
+        boolean isLocal(int index);
+
+        /**
+         * The variable at the given index is defined in this scope and
+         * referenced from an inner scope. It will be implemented in a
+         * {@link PyCell}. It will appear in {@link PyCode#co_cellvars()}.
+         *
+         * @param index of variable
+         * @return whether cell defined in this scope
+         */
+        // Compare CO_FAST_CELL in CPython pycore_code.h
+        boolean isCell(int index);
+
+        /**
+         * The variable at the given index is defined in an outer scope and
+         * referenced from this scope. It will be implemented in a
+         * {@link PyCell}. It will appear in {@link PyCode#co_freevars()}.
+         *
+         * @param index of variable
+         * @return whether cell defined in outer scope
+         */
+        // Compare CO_FAST_FREE in CPython pycore_code.h
+        boolean isFree(int index);
+
+        /**
+         * The variable at the given index is implemented in a {@link PyCell}.
+         * This is equivalent to {@code isCell(index) || isFree(index)}.
+         *
+         * @param index of variable
+         * @return whether implemented as a cell
+         */
+        default boolean isCellOrFree(int index) { return isCell(index) || isFree(index); }
 
         /**
          * Return a stream of the names of all the local variables These are the
@@ -208,17 +231,17 @@ public abstract class PyCode implements WithClass {
          * occurring only once each (whereas {@code co_cellvars} will repeat
          * names from {@code co_varnames} if they are parameters.
          *
-         * @return names of all local variables.
+         * @return names of all (parameters and) local variables.
          */
         Stream<String> localnames();
 
         /**
          * Return a stream of the names of variables to include in
          * {@code co_varnames}. These are the parameters and then the plain
-         * (non-cell, non-free) variables. Note that some of the arguments may
+         * (non-cell, non-free) variables. Note that some of the parameters may
          * be cell variables.
          *
-         * @return names of non-cell and parameters variables.
+         * @return names of parameters and non-cell variables.
          */
         Stream<String> varnames();
 
@@ -228,7 +251,7 @@ public abstract class PyCode implements WithClass {
          * {@code code} object and stored as cells. Note that some of the
          * parameters may be cell variables.
          *
-         * @return names of cell variables (may be parameters).
+         * @return names of cell variables (some may be parameters).
          */
         Stream<String> cellvars();
 
@@ -258,6 +281,55 @@ public abstract class PyCode implements WithClass {
             // This can't overflow since it is the size of an array.
             return (int)freevars().count();
         }
+
+        /**
+         * The number of positional parameters.
+         *
+         * @return {@code co_argcount}
+         */
+        int argcount();
+
+        /**
+         * The number of positional-only parameters.
+         *
+         * @return {@code co_posonlyargcount}
+         */
+        int posonlyargcount();
+
+        /**
+         * The number ofkeyword-only parameters.
+         *
+         * @return {@code co_kwonlyargcount}
+         */
+        int kwonlyargcount();
+
+        /**
+         * The index of the collector for excess arguments given by position in
+         * the (logical) local variables of the related code object when it is
+         * used as the body of a function, or -1 if it doesn't have such a
+         * collector.
+         *
+         * @return the index of *args
+         */
+        int positionalCollector();
+
+        /**
+         * The index of the collector for excess arguments given by keyword in
+         * the (logical) local variables of the related code object when it is
+         * used as the body of a function, or -1 if it doesn't have such a
+         * collector.
+         *
+         * @return the index of **kwargs
+         */
+        int keywordCollector();
+
+        /**
+         * The total number of local variables (to which a logical index has
+         * been assigned).
+         *
+         * @return {@code co_nlocals}
+         */
+        int nlocals();
     }
 
     /**
@@ -272,7 +344,69 @@ public abstract class PyCode implements WithClass {
     // Compare CPython 3.11 localsplusnames and localspluskinds
     abstract Layout layout();
 
+    /**
+     * Build an {@link ArgParser} to match the code object and given
+     * defaults. This is called when constructing a {@link PyFunction} from
+     * this {@code code} object, and also when the code object of a function
+     * is replaced. The method ensures the parser reflects the variable
+     * names and the frame layout implied by the code object. The caller
+     * (the function definition) supplies the default values of arguments on
+     * return.
+     *
+     * @return parser reflecting the frame layout of this code object
+     */
+    ArgParser buildParser() {
+        String[] localnames = layout().localnames().toArray(String[]::new);
+        int regargcount = argcount() + kwonlyargcount();
+        return new ArgParser(name, localnames, regargcount, posonlyargcount(), kwonlyargcount(),
+                flags.contains(CodeFlag.VARARGS), flags.contains(CodeFlag.VARKEYWORDS));
+    }
+
+    // TODO code.__new__ considering this is an abstract class
+
     // Attributes ----------------------------------------------------
+
+    /*
+     * These attributes, which are the counts of argument types and local
+     * variables, are read-only members in CPython (@Member), but we make
+     * them attributes so that we may read them from the layout object.
+     */
+    /**
+     * The number of parameters that could be given by position.
+     *
+     * @return number of positional parameters
+     */
+    @Getter("co_argcount")
+    final int argcount() { return layout().argcount(); }
+
+    /**
+     * The number of positional-only parameters.
+     *
+     * @return number of positional-only parameters
+     */
+    @Getter("co_posonlyargcount")
+    final int posonlyargcount() { return layout().posonlyargcount(); }
+
+    /**
+     * The number of keyword-only parameters.
+     *
+     * @return number of keyword-only parameters
+     */
+    @Getter("co_kwonlyargcount")
+    final int kwonlyargcount() { return layout().kwonlyargcount(); }
+
+    /**
+     * The number of local variables including parameters.
+     *
+     * @return number of local variables
+     */
+    @Getter("co_nlocals")
+    final int nlocals() { return layout().nlocals(); }
+
+    /*
+     * These attributes are read-only attributes in CPython too, and exposed
+     * using @Getter.
+     */
 
     /**
      * Get required stack size of the code object for CPython bytecode. This
@@ -323,7 +457,10 @@ public abstract class PyCode implements WithClass {
     PyTuple co_names() { return PyTuple.from(names); }
 
     /**
-     * Get {@code co_varnames} as a {@code tuple}.
+     * Get {@code co_varnames} as a {@code tuple}. These are the names (in
+     * order) of the function arguments and (if available) local variables.
+     * The order is important when placing actual argument values into the
+     * frame created during a function call.
      *
      * @return {@code co_varnames} as a {@code tuple}
      */
@@ -368,12 +505,9 @@ public abstract class PyCode implements WithClass {
 
     // Java API ------------------------------------------------------
 
-    @Override
-    public String toString() { return PyUtil.defaultToString(this); }
-
     /**
      * Create a {@code PyFunction} that will execute this {@code PyCode}.
-     * The strongly-typed {@code defaults}, {@code kwdefaults} ,
+     * The strongly-typed {@code defaults}, {@code kwdefaults},
      * {@code closure} and {@code annotations} may be {@code null} if they
      * would otherwise be empty. {@code annotations} is always exposed as a
      * {@code dict}, but may be presented to the constructor as a
@@ -389,8 +523,11 @@ public abstract class PyCode implements WithClass {
      *     size expected by code or {@code null} if empty.
      * @return the function from this code
      */
-    abstract PyFunction<? extends PyCode> createFunction(Interpreter interpreter, PyDict globals,
-            Object[] defaults, PyDict kwdefaults, Object annotations, PyCell[] closure);
+    PyFunction createFunction(Interpreter interpreter, PyDict globals, Object[] defaults,
+            PyDict kwdefaults, Object annotations, PyCell[] closure) {
+        return new PyFunction(interpreter, this, globals, defaults, kwdefaults, annotations,
+                closure);
+    }
 
     /**
      * Create a {@code PyFunction} that will execute this {@code PyCode}
@@ -400,21 +537,32 @@ public abstract class PyCode implements WithClass {
      * @param globals name space to treat as global variables
      * @return the function
      */
-    // Compare CPython PyFunction_New in funcobject.c
+    // Compare CPython PyFunction_NewWithQualName in funcobject.c
     // ... with the interpreter required by architecture
-    PyFunction<? extends PyCode> createFunction(Interpreter interpreter, PyDict globals) {
-        return createFunction(interpreter, globals, Util.EMPTY_ARRAY, Py.dict(), Py.dict(),
-                PyCell.EMPTY_ARRAY);
+    PyFunction createFunction(Interpreter interpreter, PyDict globals) {
+        return createFunction(interpreter, globals, null, null, null, null);
     }
 
     /**
-     * Return the total space in a frame of a code object, that must be
-     * reserved for arguments. This is also the size of the layout array
-     * appearing as an argument to constructors.
+     * Create a {@link PyFrame} that will execute this {@code PyCode}, with
+     * the given local variables object, taking all other values necessary
+     * from the function. In the case of a frame created to execute module
+     * level code, or for {@code builtins.exec()}, the caller creates a
+     * notional function, with no arguments, to hold this context.
+     * <p>
+     * This frame will be created "loose": {@link PyFrame#back} will be
+     * {@code null} as it will not be on any thread's stack.
+     * ({@link PyFrame#eval()} is responsible for that.) The frame returned
+     * will also be incomplete in that the values of local variables will be
+     * undefined where they are arguments to the function. The caller must
+     * supply these arguments to the frame directly, usually through a call
+     * to {@link PyFrame#getWrapper()} and use of an {@link ArgParser}.
      *
-     * @return total space in frame for arguments
+     * @param func providing the context for execution
+     * @param locals name space to treat as local variables
+     * @return a frame to execute this code
      */
-    int totalargs() { return totalargs(argcount, flags); }
+    abstract PyFrame<? extends PyCode> createFrame(PyFunction func, Object locals);
 
     /**
      * From the values of {@code co_argcount} and {@code co_flags} (in
@@ -449,7 +597,7 @@ public abstract class PyCode implements WithClass {
      * @param tupleName the name of the argument (for error production)
      * @return the names as {@code String[]}
      */
-    protected static String[] names(Object v, String tupleName) {
+    static String[] names(Object v, String tupleName) {
         PyTuple tuple = castTuple(v, tupleName);
         String[] s = new String[tuple.size()];
         int i = 0;
@@ -467,7 +615,7 @@ public abstract class PyCode implements WithClass {
      * @throws PyBaseException (TypeError) if {@code v} cannot be cast to
      *     {@code bytes}
      */
-    protected static PyBytes castBytes(Object v, String arg) throws PyBaseException {
+    static PyBytes castBytes(Object v, String arg) throws PyBaseException {
         if (v instanceof PyBytes b)
             return b;
         else
@@ -481,7 +629,7 @@ public abstract class PyCode implements WithClass {
      * @throws PyBaseException (TypeError) if {@code v} cannot be cast to
      *     {@code tuple}
      */
-    protected static PyTuple castTuple(Object v, String arg) {
+    static PyTuple castTuple(Object v, String arg) {
         if (v instanceof PyTuple t)
             return t;
         else
@@ -496,7 +644,7 @@ public abstract class PyCode implements WithClass {
      * @param argName the name of the argument (for error production)
      * @return {@code v}
      */
-    protected static String castString(Object v, String argName) {
+    static String castString(Object v, String argName) {
         return PyUnicode.asString(v, o -> Abstract.argumentTypeError("code", argName, "str", o));
     }
 }

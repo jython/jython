@@ -7,9 +7,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 
-import org.python.core.CPython311Code.CPythonLayout;
 import org.python.core.PyCode.Layout;
-import org.python.core.PyCode.VariableTrait;
 import org.python.core.PyDict.MergeMode;
 import org.python.internal.EmptyException;
 import org.python.internal.Util;
@@ -24,6 +22,12 @@ import org.python.types.WithDict;
 
 /** A {@link PyFrame} for executing CPython 3.11 byte code. */
 class CPython311Frame extends PyFrame<CPython311Code> {
+
+    /**
+     * The code object this frame is executing, exposed as read-only
+     * {@code f_code}.
+     */
+    final CPython311Code code;
 
     /**
      * All local variables, named in {@link Layout#localnames()
@@ -83,15 +87,16 @@ class CPython311Frame extends PyFrame<CPython311Code> {
      * </ul>
      *
      * @param func that this frame executes
+     * @param code code object of the {@code func}
      * @param locals local name space (may be {@code null})
      */
-    // Compare CPython _PyFrame_New_NoTrack in frameobject.c
-    protected CPython311Frame(CPython311Function func, Object locals) {
+    CPython311Frame(PyFunction func, CPython311Code code, Object locals) {
 
         // Initialise the basics.
         super(func);
+        assert func.code == code;
+        this.code = code;
 
-        CPython311Code code = func.code;
         this.valuestack = new Object[code.stacksize];
         int nfast = 0;
 
@@ -116,6 +121,7 @@ class CPython311Frame extends PyFrame<CPython311Code> {
              * Python object as a Map. Depending on the operations attempted, this
              * may break later.
              */
+            // TODO wrap any Python object as a Map
             this.locals = locals;
         }
 
@@ -125,6 +131,15 @@ class CPython311Frame extends PyFrame<CPython311Code> {
         // Initialise local variables (plain and cell)
         this.fastlocals = nfast > 0 ? new Object[nfast] : EMPTY_OBJECT_ARRAY;
         // Free variables are initialised by opcode COPY_FREE_VARS
+    }
+
+    @Override
+    CPython311Code getCode() { return code; }
+
+    @Override
+    ArgParser.FrameWrapper getWrapper() {
+        ArgParser argParser = func.getArgParser();
+        return argParser.new ArrayFrameWrapper(fastlocals);
     }
 
     @Override
@@ -436,7 +451,7 @@ class CPython311Frame extends PyFrame<CPython311Code> {
                          * Fill locals from the function closure. The compiler inserts this in
                          * code that needs it.
                          */
-                        CPythonLayout layout = code.layout;
+                        Layout311 layout = code.layout;
                         assert oparg == layout.nfreevars;
                         System.arraycopy(func.closure, 0, fastlocals, layout.free0,
                                 layout.nfreevars);
@@ -791,16 +806,20 @@ class CPython311Frame extends PyFrame<CPython311Code> {
                             case Opcode311.NB_XOR -> PyNumber.xor(v, w);
                             // case Opcode311.NB_INPLACE_ADD -> PyNumber.InPlaceAdd(v, w);
                             // case Opcode311.NB_INPLACE_AND -> PyNumber.InPlaceAnd(v, w);
-                            // case Opcode311.NB_INPLACE_FLOOR_DIVIDE -> PyNumber.InPlaceFloorDivide(v, w);
+                            // case Opcode311.NB_INPLACE_FLOOR_DIVIDE ->
+                            // PyNumber.InPlaceFloorDivide(v, w);
                             // case Opcode311.NB_INPLACE_LSHIFT -> PyNumber.InPlaceLshift(v, w);
-                            // case Opcode311.NB_INPLACE_MATRIX_MULTIPLY -> PyNumber.InPlaceMatrixMultiply(v, w);
+                            // case Opcode311.NB_INPLACE_MATRIX_MULTIPLY ->
+                            // PyNumber.InPlaceMatrixMultiply(v, w);
                             // case Opcode311.NB_INPLACE_MULTIPLY -> PyNumber.InPlaceMultiply(v, w);
-                            // case Opcode311.NB_INPLACE_REMAINDER -> yNumber.InPlaceRemainder(v, w);
+                            // case Opcode311.NB_INPLACE_REMAINDER -> yNumber.InPlaceRemainder(v,
+                            // w);
                             // case Opcode311.NB_INPLACE_OR -> PyNumber.InPlaceOr(v, w);
                             // case Opcode311.NB_INPLACE_POWER -> PyNumber.InPlacePowerNoMod(v, w);
                             // case Opcode311.NB_INPLACE_RSHIFT -> PyNumber.InPlaceRshift(v, w);
                             // case Opcode311.NB_INPLACE_SUBTRACT -> PyNumber.InPlaceSubtract(v, w);
-                            // case Opcode311.NB_INPLACE_TRUE_DIVIDE -> PyNumber.InPlaceTrueDivide(v, w);
+                            // case Opcode311.NB_INPLACE_TRUE_DIVIDE ->
+                            // PyNumber.InPlaceTrueDivide(v, w);
                             // case Opcode311.NB_INPLACE_XOR -> PyNumber.InPlaceXor(v, w);
                         };
                         ip += Opcode311.INLINE_CACHE_ENTRIES_BINARY_OP;
@@ -870,7 +889,8 @@ class CPython311Frame extends PyFrame<CPython311Code> {
             }
         } // loop
 
-        // ThreadState.get().swap(back);
+        // TODO Proper exception handling
+        ThreadState.get().pop();
         return returnValue;
     }
 
@@ -913,21 +933,22 @@ class CPython311Frame extends PyFrame<CPython311Code> {
     private static final Object[] EMPTY_OBJECT_ARRAY = Util.EMPTY_ARRAY;
 
     /**
-     * Display the value of an expression statement in interactive code,
-     * for the {@code PRINT_EXPR} operation. This prints
-     * {@code repr(value)} to standard output, unless it is
-     * {@code None}, and binds {@code builtins._} to the value.
+     * Display the value of an expression statement in interactive code, for
+     * the {@code PRINT_EXPR} operation. This prints {@code repr(value)} to
+     * standard output, unless it is {@code None}, and binds
+     * {@code builtins._} to the value.
      * <p>
      * This is a stop-gap until we have a {@code sys} module. CPython's
-     * {@code PRINT_EXPR} looks up {@code sys.displayhook} and calls
-     * that, so it may be replaced from Python, and writes to
-     * {@code sys.stdout}. When we have those, {@code PRINT_EXPR} should
-     * do the same and this method should go.
+     * {@code PRINT_EXPR} looks up {@code sys.displayhook} and calls that,
+     * so it may be replaced from Python, and writes to {@code sys.stdout}.
+     * When we have those, {@code PRINT_EXPR} should do the same and this
+     * method should go.
      *
      * @param value to display
      * @throws Throwable from {@code repr()}
      */
-    // Stop-gap for sys.displayhook: compare CPython sys_displayhook in sysmodule.c
+    // Stop-gap for sys.displayhook: compare CPython sys_displayhook in
+    // sysmodule.c
     private void displayHook(Object value) throws Throwable {
         if (value != Py.None) {
             builtins.put("_", Py.None);
@@ -1219,25 +1240,28 @@ class CPython311Frame extends PyFrame<CPython311Code> {
     private int makeFunction(int oparg, int sp) {
         // Shorthands
         Object[] s = valuestack;
-        PyFunction<?> f = this.func, func;
+        PyFunction f = this.func, func;
 
-        PyCode code = (PyCode)s[--sp];
+        if (s[--sp] instanceof PyCode code) {
+            if (oparg == 0) {
+                // Simple case: function object with no extras.
+                func = new PyFunction(f.interpreter, code, f.globals);
+            } else {
+                // Optional extras specified: extract the arguments.
+                PyCell[] closure =
+                        (oparg & 8) == 0 ? null : ((PyTuple)s[--sp]).toArray(PyCell.class);
+                Object annotations = (oparg & 4) == 0 ? null : s[--sp];
+                PyDict kwdefaults = (oparg & 2) == 0 ? null : (PyDict)s[--sp];
+                Object[] defaults = (oparg & 1) == 0 ? null : ((PyTuple)s[--sp]).toArray();
+                func = new PyFunction(f.interpreter, code, f.globals, defaults, kwdefaults,
+                        annotations, closure);
+            }
 
-        if (oparg == 0) {
-            // Simple case: function object with no extras.
-            func = code.createFunction(f.interpreter, f.globals);
+            s[sp++] = func;
+            return sp;
         } else {
-            // Optional extras specified: extract the arguments.
-            PyCell[] closure = (oparg & 8) == 0 ? null : ((PyTuple)s[--sp]).toArray(PyCell.class);
-            Object annotations = (oparg & 4) == 0 ? null : s[--sp];
-            PyDict kwdefaults = (oparg & 2) == 0 ? null : (PyDict)s[--sp];
-            Object[] defaults = (oparg & 1) == 0 ? null : ((PyTuple)s[--sp]).toArray();
-            func = code.createFunction(f.interpreter, f.globals, defaults, kwdefaults, annotations,
-                    closure);
+            throw Abstract.impossibleArgumentError("code object", code);
         }
-
-        s[sp++] = func;
-        return sp;
     }
 
     /**
@@ -1278,13 +1302,12 @@ class CPython311Frame extends PyFrame<CPython311Code> {
     // Compare CPython format_exc_unbound in ceval.c
     private PyBaseException unboundCell(int oparg) {
         String name = code.layout.name(oparg);
-        EnumSet<VariableTrait> traits = code.layout.traits(oparg);
-        if (traits.contains(VariableTrait.CELL)) {
+        if (code.layout.isCell(oparg)) {
             // Cell is in cellvars
             return PyErr.format(PyExc.UnboundLocalError, UNBOUNDLOCAL_ERROR_MSG, name);
         } else {
             // Cell is in freevars = closure
-            assert traits.contains(VariableTrait.FREE);
+            assert code.layout.isFree(oparg);
             return PyErr.format(PyExc.NameError, UNBOUNDFREE_ERROR_MSG, name);
         }
     }
