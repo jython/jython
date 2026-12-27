@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 /**
  * Test the {@link PyNumber} API class on a variety of types. We are
  * looking for correct behaviour in the cases attempted but mostly
- * testing the invocation of special methods through the operations
+ * testing the invocation of special methods through the representation
  * objects of the particular implementation classes.
  * <p>
  * To reach our main goal, we need only try enough types to exercise
@@ -32,6 +32,9 @@ class AbstractNumberAPITest extends UnitTestSupport {
 
     private static final BigInteger INT_MIN = BigInteger.valueOf(Integer.MIN_VALUE);
     private static final BigInteger INT_MAX = BigInteger.valueOf(Integer.MAX_VALUE);
+
+    /** A shorthand for the Python {@code float} type. */
+    private static PyType FLOAT = PyFloat.TYPE;
 
     /**
      * This abstract base forms a check-list of methods we mean to test.
@@ -48,6 +51,16 @@ class AbstractNumberAPITest extends UnitTestSupport {
 
         abstract void supports_multiply() throws Throwable;
 
+        abstract void supports_asLong() throws Throwable;
+
+        abstract void supports_asFloat() throws Throwable;
+    }
+
+    /**
+     * This abstract base forms a check-list of methods we mean to test.
+     */
+    abstract static class StandardInt extends Standard {
+
         abstract void supports_or() throws Throwable;
 
         abstract void supports_and() throws Throwable;
@@ -57,14 +70,10 @@ class AbstractNumberAPITest extends UnitTestSupport {
         abstract void supports_index() throws Throwable;
 
         abstract void supports_asSize() throws Throwable;
-
-        abstract void supports_asLong() throws Throwable;
-
-        abstract void supports_toFloat() throws Throwable;
     }
 
     /** The {@code int} implementations all behave like this. */
-    abstract static class IntLike extends Standard {
+    abstract static class IntLike extends StandardInt {
 
         // Working variables for the tests
         Object zero;
@@ -251,9 +260,10 @@ class AbstractNumberAPITest extends UnitTestSupport {
 
         @Override
         @Test
-        void supports_toFloat() throws Throwable {
+        void supports_asFloat() throws Throwable {
             for (Object v : all) {
-                Object r = PyNumber.toFloat(v);
+                Object r = PyNumber.asFloat(v);
+                assertDouble(r);
                 double e = PyLong.asBigInteger(v).doubleValue();
                 assertEquals(e, r);
             }
@@ -283,4 +293,145 @@ class AbstractNumberAPITest extends UnitTestSupport {
         }
     }
 
+    /** The {@code float} implementations all behave like this. */
+    abstract static class FloatLike extends Standard {
+
+        // Working variables for the tests
+        Object zero;
+        Object small;
+        Object large;
+        Object negative;
+        List<Object> all;
+        List<Object> other;
+
+        void setup(Object zero, Object small, Object large, Object negative) {
+            this.zero = zero;
+            this.small = small;
+            this.large = large;
+            this.negative = negative;
+            this.all = List.of(zero, small, large, negative);
+        }
+
+        void other(Object... otherValues) { this.other = List.of(otherValues); }
+
+        @Override
+        @Test
+        void supports_negative() throws Throwable {
+            for (Object v : all) {
+                Object r = PyNumber.negative(v);
+                assertDouble(r);
+                double e = PyFloat.doubleValue(v);
+                assertEquals(-e, r);
+            }
+        }
+
+        @Override
+        @Test
+        void supports_absolute() throws Throwable {
+            for (Object v : all) {
+                Object r = PyNumber.absolute(v);
+                assertDouble(r);
+                double e = PyFloat.doubleValue(v);
+                assertEquals(Math.abs(e), r);
+            }
+        }
+
+        @Override
+        @Test
+        void supports_add() throws Throwable {
+            for (Object v : all) {
+                for (Object w : other) {
+                    Object r = PyNumber.add(v, w);
+                    assertDouble(r);
+                    double vv = PyFloat.doubleValue(v);
+                    double ww = PyFloat.doubleValue(w);
+                    assertEquals(vv + ww, r);
+                }
+            }
+        }
+
+        @Override
+        @Test
+        void supports_subtract() throws Throwable {
+            for (Object v : all) {
+                for (Object w : other) {
+                    Object r = PyNumber.subtract(v, w);
+                    assertDouble(r);
+                    double vv = PyFloat.doubleValue(v);
+                    double ww = PyFloat.doubleValue(w);
+                    assertEquals(vv - ww, r);
+                }
+            }
+        }
+
+        @Override
+        @Test
+        void supports_multiply() throws Throwable {
+            for (Object v : all) {
+                for (Object w : other) {
+                    Object r = PyNumber.multiply(v, w);
+                    assertDouble(r);
+                    double vv = PyFloat.doubleValue(v);
+                    double ww = PyFloat.doubleValue(w);
+                    assertEquals(vv * ww, r);
+                }
+            }
+        }
+
+        @Override
+        @Test
+        void supports_asLong() throws Throwable {
+            for (Object v : all) {
+                Object r = PyNumber.asLong(v);
+                assertPythonType(INT, r);
+                Number e = PyLong.fromDouble(PyFloat.doubleValue(v));
+                assertEquals(e, r);
+            }
+        }
+
+        @Override
+        @Test
+        void supports_asFloat() throws Throwable {
+            for (Object v : all) {
+                Object r = PyNumber.asFloat(v);
+                assertPythonType(FLOAT, r);
+                assertEquals(v, r);
+            }
+        }
+    }
+
+    @Nested
+    @DisplayName("with Double argument")
+    class WithDouble extends FloatLike {
+
+        @BeforeEach
+        void setup() throws Throwable {
+            setup(0., 42., 5e9, -1e6);
+            other(0., 958., newPyFloat(-5e9), newPyFloat(958));
+        }
+    }
+
+    @Nested
+    @DisplayName("with PyFloat argument")
+    class WithPyFloat extends FloatLike {
+
+        @BeforeEach
+        void setup() throws Throwable {
+            setup(newPyFloat(0), newPyFloat(42), newPyFloat(1e6), newPyFloat(-1e6));
+            other(newPyFloat(0), newPyFloat(958), 1e6, -1042.);
+        }
+    }
+
+    /**
+     * Assert that the argument is a {@code Double} when a Python
+     * {@code float} is expected. When (if) Java {@code Float} is adopted as
+     * a Python {@code float}, we may want to allow that as a return in some
+     * cases.
+     *
+     * @param result to test
+     */
+    static void assertDouble(Object result) {
+        boolean ok = result instanceof Double;
+        assertTrue(ok, () -> String.format("result %s should be a Double", result));
+    }
 }

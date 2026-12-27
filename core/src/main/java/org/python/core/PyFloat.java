@@ -43,7 +43,7 @@ public class PyFloat implements WithClass {
         /** @return the type specification. */
         static TypeSpec get() {
             return new TypeSystem.BootstrapSpec("float", MethodHandles.lookup(), PyFloat.class)
-                    // .binopImpl(PyFloatBinops.class) //
+                    .binopImpl(PyFloatBinops.class) //
                     .add(Feature.BASETYPE) //
                     .methodImpls(PyFloatMethods.class) //
                     .adopt(Double.class);
@@ -89,8 +89,8 @@ public class PyFloat implements WithClass {
 
         } else {
             /*
-             * We need an instance of a Python subclass cls, which means creating an
-             * instance of cls's Java representation.
+             * We need an instance of a Python subclass C, which means creating an
+             * instance of C's Java representation.
              */
             try {
                 // Look up a constructor with the right parameters
@@ -118,6 +118,12 @@ public class PyFloat implements WithClass {
     /** Format specification used by repr(). */
     private static final Formats.FormatSpec SPEC_REPR = Formats.fromText(">r");
 
+    @SuppressWarnings("unused")
+    private final Object __float__() { return value; }
+
+    @SuppressWarnings("unused")
+    static private final Object __float__(Double self) { return self; }
+
     private final int __hash__() { return PyFloat.__hash__(value); }
 
     private static final int __hash__(Double self) {
@@ -127,6 +133,12 @@ public class PyFloat implements WithClass {
          */
         return self.hashCode();
     }
+
+    @SuppressWarnings("unused")
+    private final Object __int__() { return PyLong.fromDouble(value); }
+
+    @SuppressWarnings("unused")
+    private static final Object __int__(Double self) { return PyLong.fromDouble(self); }
 
     // @formatter:off
     /*
@@ -140,6 +152,9 @@ public class PyFloat implements WithClass {
         return super.__tojava__(c);
     }
 
+    @SuppressWarnings("unused")
+    private static final Object __int__(Double self) {
+        return PyLong.fromDouble(self);
 
     @Override
     public Object __coerce_ex__(PyObject other) {
@@ -217,32 +232,6 @@ public class PyFloat implements WithClass {
 
     private static final String POW_3RD_ARGUMENT =
             "pow() 3rd argument not allowed " + "unless all arguments are integers";
-
-    /** Smallest value that cannot be represented as an int */
-    private static double INT_LONG_BOUNDARY = -(double)Integer.MIN_VALUE; // 2^31
-
-    /*
-     * @ExposedMethod(doc = BuiltinDocs.float___int___doc)
-     */
-    final Object __int__() { return __int__(value); }
-
-    static final Object __int__(Double self) { return __int__(self.doubleValue()); }
-
-    private static final Object __int__(double v) {
-        if (v < INT_LONG_BOUNDARY && v > -(INT_LONG_BOUNDARY + 1.0)) {
-            // v will fit into an int (when rounded towards zero).
-            return (int)v;
-        } else {
-            return bigIntegerFromDouble(v);
-        }
-    }
-
-    /*
-     * @ExposedMethod(doc = BuiltinDocs.float___float___doc)
-     */
-    Object __float__() { return value; }
-
-    static final Object __float__(Double self) { return self; }
 
     // float methods -------------------------------------------------
 
@@ -508,13 +497,6 @@ public class PyFloat implements WithClass {
     @Override
     public int hashCode() { return __hash__(); }
 
-    // Representations of the value -----------------------------------
-
-    /*
-     * These conversion methods are public API. They convert a Python float,
-     * or a Java float-like, to a specified Java type.
-     */
-
     /**
      * Present the value as a Java {@code double} when the argument is
      * expected to be exactly an instance of Python {@code float} or of a
@@ -631,67 +613,6 @@ public class PyFloat implements WithClass {
     }
 
     /**
-     * Convert a Java {@code double} to Java {@code BigInteger} by
-     * truncation.
-     *
-     * @param value to convert
-     * @return BigInteger equivalent.
-     * @throws PyBaseException ({@link PyExc#OverflowError OverflowError})
-     *     when this is a floating infinity
-     * @throws PyBaseException ({@link PyExc#ValueError ValueError}) when
-     *     this is a floating NaN
-     */
-    // Somewhat like CPython longobject.c :: PyLong_FromDouble
-    static BigInteger bigIntegerFromDouble(double value) throws PyBaseException {
-
-        long raw = Double.doubleToRawLongBits(value);
-        long e = (raw & EXPONENT) >>> SIGNIFICAND_BITS;
-        int exponent = ((int)e) - EXPONENT_BIAS;
-
-        if (exponent < 63)
-            // Give the job to the hardware.
-            return BigInteger.valueOf((long)value);
-
-        else if (exponent > 1023) {
-            // raw exponent was 0x7ff
-            if ((raw & SIGNIFICAND) == 0)
-                throw cannotConvertInf("integer");
-            else
-                throw cannotConvertNaN("integer");
-
-        } else {
-            // Get the signed version of the significand
-            long significand = IMPLIED_ONE | raw & SIGNIFICAND;
-            long v = (raw & SIGN) == 0L ? significand : -significand;
-            // Shift (left or right) according to the exponent
-            return BigInteger.valueOf(v).shiftLeft(exponent - SIGNIFICAND_BITS);
-        }
-    }
-
-    // IEE-754 64-bit floating point parameters
-    private static final int SIGNIFICAND_BITS = 52; // exc. implied 1
-    private static final int EXPONENT_BITS = 11;
-    private static final int EXPONENT_BIAS = 1023;
-
-    // Masks derived from the 64-bit floating point parameters
-    private static final long IMPLIED_ONE = 1L << SIGNIFICAND_BITS; // = 0x0010000000000000L
-    private static final long SIGNIFICAND = IMPLIED_ONE - 1;        // = 0x000fffffffffffffL
-    private static final long SIGN = IMPLIED_ONE << EXPONENT_BITS;  // = 0x8000000000000000L;
-    private static final long EXPONENT = SIGN - IMPLIED_ONE;        // = 0x7ff0000000000000L;
-
-    private static PyBaseException cannotConvertInf(String to) {
-        String msg = String.format(CANNOT_CONVERT, "infinity", to);
-        return PyErr.format(PyExc.OverflowError, msg);
-    }
-
-    private static PyBaseException cannotConvertNaN(String to) {
-        String msg = String.format(CANNOT_CONVERT, "NaN", to);
-        return PyErr.format(PyExc.ValueError, msg);
-    }
-
-    private static final String CANNOT_CONVERT = "cannot convert float %s to %s";
-
-    /**
      * Exponentiation with Python semantics.
      *
      * @param v base value
@@ -790,6 +711,8 @@ public class PyFloat implements WithClass {
         return ((uBits ^ vBits) & SIGN) == 0L;
     }
 
+    private static final long SIGN = 0x8000000000000000L;
+
     /**
      * Inner method for {@code __floordiv__} and {@code __rfloordiv__}.
      *
@@ -853,8 +776,8 @@ public class PyFloat implements WithClass {
     }
 
     private static PyTuple as_integer_ratio(double value) {
-        if (Double.isInfinite(value)) { throw cannotConvertInf("integer ratio"); }
-        if (Double.isNaN(value)) { throw cannotConvertNaN("integer ratio"); }
+        if (Double.isInfinite(value)) { throw PyLong.cannotConvertInf("integer ratio"); }
+        if (Double.isNaN(value)) { throw PyLong.cannotConvertNaN("integer ratio"); }
         // XXX This is potty: use similar logic to bigIntegerFromDouble.
         // Long.numberOfTrailingZeros​ on significand adjusts the exponent.
         PyTuple frexp = math.frexp(value);
@@ -872,7 +795,7 @@ public class PyFloat implements WithClass {
          */
 
         // value == m * 2**exponent exactly and m is integral.
-        BigInteger numerator = bigIntegerFromDouble(float_part);
+        BigInteger numerator = PyLong.bigIntegerFromDouble(float_part);
         Object denominator = 1;
 
         // Factor to apply to numerator or denominator

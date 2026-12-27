@@ -99,7 +99,7 @@ public enum Comparison {
         Object apply(Object v, Object seq) throws Throwable {
             Representation rep = TypeSystem.registry.get(seq.getClass());
             try {
-                MethodHandle contains = slot.handle(rep);
+                MethodHandle contains = op.handle(rep);
                 return !(boolean)contains.invokeExact(seq, v);
             } catch (EmptyException e) {
                 throw PyErr.format(PyExc.TypeError, NOT_CONTAINER, rep.pythonType(seq).getName());
@@ -154,11 +154,11 @@ public enum Comparison {
     final String text;
 
     /** Corresponding special method. */
-    final SpecialMethod slot;
+    final SpecialMethod op;
 
-    private Comparison(String text, SpecialMethod slot) {
+    private Comparison(String text, SpecialMethod op) {
         this.text = text;
-        this.slot = slot;
+        this.op = op;
     }
 
     private Comparison(String text) { this(text, null); }
@@ -226,31 +226,26 @@ public enum Comparison {
         PyType vType = vRep.pythonType(v);
         Representation wRep = TypeSystem.registry.get(w.getClass());
         PyType wType = wRep.pythonType(w);
-        SpecialMethod swappedSlot = null;
+        SpecialMethod swappedOp = null;
+        Object r;
 
         // Try the swapped operation first if w is a sub-type of v
 
         if (vType != wType && wType.isSubTypeOf(vType)) {
-            swappedSlot = swapped().slot;
-            try {
-                Object r = swappedSlot.handle(wRep).invokeExact(w, v);
-                if (r != Py.NotImplemented) { return r; }
-            } catch (EmptyException e) {}
+            swappedOp = swapped().op;
+            r = swappedOp.handle(wRep).invokeExact(w, v);
+            if (r != Py.NotImplemented) { return r; }
         }
 
         // Try the forward operation
-        try {
-            Object r = slot.handle(vRep).invokeExact(v, w);
-            if (r != Py.NotImplemented) { return r; }
-        } catch (EmptyException e) {}
+        r = op.handle(vRep).invokeExact(v, w);
+        if (r != Py.NotImplemented) { return r; }
 
         // Try the swapped operation if we haven't already
-        if (swappedSlot == null) {
-            swappedSlot = swapped().slot;
-            try {
-                Object r = swappedSlot.handle(wRep).invokeExact(w, v);
-                if (r != Py.NotImplemented) { return r; }
-            } catch (EmptyException e) {}
+        if (swappedOp == null) {
+            swappedOp = swapped().op;
+            r = swappedOp.handle(wRep).invokeExact(w, v);
+            if (r != Py.NotImplemented) { return r; }
         }
 
         // Neither object implements this. Base == and != on identity.
