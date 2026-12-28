@@ -49,15 +49,16 @@ class SharedRepresentation extends Representation {
     public boolean isFloatExact() { return false; }
 
     /**
-     * The {@link PyType#canonicalClass()} of types that share this
+     * The {@link PyType#canonicalClass()} of all types that share this
      * representation (the "clique"). Subclasses in Python of those types
-     * will (in general) not share this representation, as it depends on
-     * whether {@code __dict__} is defined and on the content of
-     * {@code __slots__}. However, they will all have the same the canonical
-     * class, of which their Java representation class {@link #javaClass()}
-     * is a proper subclass in Java. This design allows us to reuse an
-     * existing representation, if that is possible, when defining a
-     * subclass.
+     * may also share this representation, but only if the new subclass does
+     * not add a {@code __dict__} or further {@code __slots__}.
+     * <p>
+     * However, they will all have the same the canonical class, of which
+     * their Java representation class {@link #javaClass()} is a proper
+     * subclass in Java. This design allows us to reuse an existing
+     * representation, whenever that is possible. The constraint is the same
+     * (we think) as the "layout" constraint in CPython.
      *
      * @return the canonical Java representation class of types
      */

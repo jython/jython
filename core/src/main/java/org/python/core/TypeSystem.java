@@ -4,7 +4,11 @@ package org.python.core;
 
 import java.lang.invoke.MethodHandles.Lookup;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.python.kernel.BaseType;
+import org.python.kernel.BinopTable;
 import org.python.kernel.Representation;
 import org.python.kernel.SimpleType;
 import org.python.kernel.TypeFactory;
@@ -13,8 +17,6 @@ import org.python.kernel.TypeRegistry;
 import org.python.support.InterpreterError;
 import org.python.types.Feature;
 import org.python.types.TypeSpec;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * {@code TypeSystem} is the nexus of type object lookup and creation
@@ -70,6 +72,12 @@ class TypeSystem {
      * look-ups.
      */
     static final TypeRegistry registry;
+
+    /**
+     * A lookup for binary operations optimised to particular operand
+     * classes.
+     */
+    static final BinopTable binaryOperations;
 
     /*
      * We use these in corresponding TYPE fields avoid a static
@@ -203,6 +211,11 @@ class TypeSystem {
              */
             f.publishBootstrapTypes(TypeExposerImplementation::new);
 
+            // The binary operations table should be complete by now.
+            binaryOperations = factory.getBinops();
+            logger.atDebug().setMessage("{} binary operations specialised")
+                    .addArgument(binaryOperations.size()).log();
+
         } catch (Clash clash) {
             // Maybe a bootstrap type was used prematurely?
             throw new InterpreterError(clash);
@@ -243,6 +256,12 @@ class TypeSystem {
         BootstrapSpec(String name, Lookup lookup, Class<?> primary) {
             super(name, lookup, false);
             this.primary(primary).add(Feature.IMMUTABLE);
+        }
+
+        @Override
+        public BootstrapSpec binopImpl(Class<?> binopClass) {
+            super.binopImpl(binopClass);
+            return this;
         }
     }
 

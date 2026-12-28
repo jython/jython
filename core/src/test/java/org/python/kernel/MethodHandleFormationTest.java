@@ -11,6 +11,7 @@ import java.lang.invoke.MethodHandles;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
+import org.python.core.Py;
 import org.python.core.PyTuple;
 import org.python.core.PyType;
 import org.python.internal.EmptyException;
@@ -132,18 +133,21 @@ public class MethodHandleFormationTest {
     /**
      * Test that caches for methods applicable to numbers (CPython
      * {@code nb_*} slots) accept only the right type of method handles.
+     *
+     * @throws Throwable unexpectedly
      */
     @SuppressWarnings("static-method")
     @Test
-    void numericSlots() {
+    void numericSlots() throws Throwable {
         // Type defining none of the reserved names
         final BaseType number = BaseType.cast(BasicallyEmpty.TYPE);
         Object o = new BasicallyEmpty();
 
         assertThrows(EmptyException.class,
                 () -> SpecialMethod.op_neg.handle(number).invokeExact(o));
-        assertThrows(EmptyException.class,
-                () -> SpecialMethod.op_add.handle(number).invokeExact(o, o));
+
+        // Binary operations return NotImplemented instead of throwing
+        assertEquals(Py.NotImplemented, SpecialMethod.op_add.handle(number).invokeExact(o, o));
 
         // Make method handles of the shape corresponding to caches
         final MethodHandle length = MethodHandles.empty(SpecialMethod.Signature.LEN.empty.type());

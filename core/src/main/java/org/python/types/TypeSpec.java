@@ -721,7 +721,7 @@ public class TypeSpec extends NamedSpec {
      * @param binopClass class with binary class-specific methods
      * @return {@code this}
      */
-    TypeSpec binopImpl(Class<?> binopClass) {
+    protected TypeSpec binopImpl(Class<?> binopClass) {
         checkNotFrozen();
         if (this.binopClass != null) { throw repeatError("binary operations class"); }
         this.binopClass = binopClass;
@@ -737,7 +737,7 @@ public class TypeSpec extends NamedSpec {
      * @return class defining binary class-specific operations (or
      *     {@code null})
      */
-    Class<?> getBinopClass() { return binopClass; }
+    public Class<?> getBinopClass() { return binopClass; }
 
     /**
      * Get all the operand classes for the type, in order, the primary at

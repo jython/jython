@@ -21,8 +21,8 @@ import org.python.internal.IntegerFormatter;
 import org.python.kernel.Representation;
 import org.python.support.InterpreterError;
 import org.python.types.Exposed;
-import org.python.types.Exposed.DocString;
 import org.python.types.Exposed.Default;
+import org.python.types.Exposed.DocString;
 import org.python.types.Exposed.PositionalOnly;
 import org.python.types.Exposed.PythonMethod;
 import org.python.types.Exposed.PythonNewMethod;
@@ -45,7 +45,7 @@ public class PyLong implements /* PyDict.Key, */ WithClass {
         /** @return the type specification. */
         static TypeSpec get() {
             return new TypeSystem.BootstrapSpec("int", MethodHandles.lookup(), PyLong.class)
-                    // .binopImpl(PyLongBinops.class) //
+                    .binopImpl(PyLongBinops.class) //
                     .add(Feature.BASETYPE) //
                     .methodImpls(PyLongMethods.class) //
                     .adopt(BigInteger.class, Integer.class) //
@@ -558,19 +558,75 @@ public class PyLong implements /* PyDict.Key, */ WithClass {
     }
 
     /**
-     * Create a Python {@code int} from a Java {@code double}.
+     * Create a Python {@code int} from a Java {@code double} by truncation.
+     *
+     * @implNote The class of the return will always be {@code Integer} or
+     *     {@code BigInteger}. In a later version, {@code Long} may be
+     *     returned, if that is adopted as a representation.
      *
      * @param value to convert
-     * @return BigInteger equivalent.
+     * @return Python {@code int} equivalent.
      * @throws PyBaseException ({@link PyExc#OverflowError OverflowError})
      *     when {@code value} is a floating infinity
      * @throws PyBaseException ({@link PyExc#ValueError ValueError}) when
      *     {@code value} is a floating NaN
      */
     // Compare CPython longobject.c :: PyLong_FromDouble
-    static BigInteger fromDouble(double value) {
-        // XXX Maybe return Object and Integer if possible
-        return PyFloat.bigIntegerFromDouble(value);
+    static Number fromDouble(double value) throws PyBaseException {
+
+        long raw = Double.doubleToRawLongBits(value);
+        long e = (raw & EXPONENT) >>> SIGNIFICAND_BITS;
+        int exponent = ((int)e) - EXPONENT_BIAS;
+
+        if (exponent < 63) {
+            // Give the job to the hardware.
+            long vl = (long)value;
+            // Choose an efficient width
+            if (vl >= Integer.MIN_VALUE && vl <= Integer.MAX_VALUE) {
+                return Integer.valueOf((int)vl);
+            } else {
+                return BigInteger.valueOf(vl);
+                // if/when Long is adopted: return Long.valueOf(vl);
+            }
+        }
+
+        else if (exponent > 1023) {
+            // raw exponent was 0x7ff
+            if ((raw & SIGNIFICAND) == 0)
+                throw cannotConvertInf("integer");
+            else
+                throw cannotConvertNaN("integer");
+
+        } else {
+            // Get the signed version of the significand
+            long significand = IMPLIED_ONE | raw & SIGNIFICAND;
+            long v = (raw & SIGN) == 0L ? significand : -significand;
+            // Shift (left or right) according to the exponent
+            return BigInteger.valueOf(v).shiftLeft(exponent - SIGNIFICAND_BITS);
+        }
+    }
+
+    /**
+     * Convert a Java {@code double} to Java {@code BigInteger} by
+     * truncation.
+     *
+     * @param value to convert
+     * @return BigInteger equivalent.
+     * @throws PyBaseException ({@link PyExc#OverflowError OverflowError})
+     *     when this is a floating infinity
+     * @throws PyBaseException ({@link PyExc#ValueError ValueError}) when
+     *     this is a floating NaN
+     */
+    // Somewhat like CPython longobject.c :: PyLong_FromDouble
+    static BigInteger bigIntegerFromDouble(double value) throws PyBaseException {
+        // This is on of 3 things
+        Number v = fromDouble(value);
+        if (v instanceof BigInteger vb) {
+            return vb;
+        } else {
+            assert v instanceof Integer;  // or maybe Long
+            return BigInteger.valueOf(v.longValue());
+        }
     }
 
     // Plumbing ------------------------------------------------------
@@ -582,6 +638,47 @@ public class PyLong implements /* PyDict.Key, */ WithClass {
      * a Python int, or a specific Java implementation of int, to a specific
      * Java type.
      */
+
+    // IEE-754 64-bit floating point parameters
+    private static final int SIGNIFICAND_BITS = 52; // exc. implied 1
+    private static final int EXPONENT_BITS = 11;
+    private static final int EXPONENT_BIAS = 1023;
+
+    // Masks derived from the 64-bit floating point parameters
+    private static final long IMPLIED_ONE = 1L << SIGNIFICAND_BITS;
+    // = 0x0010000000000000L
+    private static final long SIGNIFICAND = IMPLIED_ONE - 1;
+    // = 0x000fffffffffffffL
+    private static final long SIGN = IMPLIED_ONE << EXPONENT_BITS;
+    // = 0x8000000000000000L;
+    private static final long EXPONENT = SIGN - IMPLIED_ONE;
+    // = 0x7ff0000000000000L;
+
+    /**
+     * Convenience method to construct an {@code OverflowError} with a
+     * message of the form "cannot convert float infinity to @code{to}"
+     *
+     * @param to result we were aiming for
+     * @return an Python {@code OverflowError}
+     */
+    static PyBaseException cannotConvertInf(String to) {
+        String msg = String.format(CANNOT_CONVERT, "infinity", to);
+        return PyErr.format(PyExc.OverflowError, msg);
+    }
+
+    /**
+     * Convenience method to construct an {@code ValueError} with a message
+     * of the form "cannot convert float NaN to @code{to}"
+     *
+     * @param to result we were aiming for
+     * @return an Python {@code ValueError}
+     */
+    static PyBaseException cannotConvertNaN(String to) {
+        String msg = String.format(CANNOT_CONVERT, "NaN", to);
+        return PyErr.format(PyExc.ValueError, msg);
+    }
+
+    private static final String CANNOT_CONVERT = "cannot convert float %s to %s";
 
     /**
      * Convert an {@code int} to a Java {@code double} (or throw

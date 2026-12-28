@@ -2,7 +2,9 @@
 // Licensed to PSF under a contributor agreement.
 package org.python.core;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.lang.invoke.MethodHandles;
 import java.math.BigInteger;
@@ -11,7 +13,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
 import org.python.kernel.SpecialMethod;
 import org.python.types.FastCall;
@@ -31,7 +32,7 @@ import org.python.types.WithClass;
  * special method, and using our "Java call" signatures.
  */
 @DisplayName("When exposed as a special method")
-class TypeExposerSlotWrapperTest {
+class TypeExposerSlotWrapperTest extends UnitTestSupport {
 
     /**
      * Certain nested test classes implement these as standard. A base class
@@ -506,27 +507,5 @@ class TypeExposerSlotWrapperTest {
             // descr = Example.__add__
             setup("__add__", new ExampleObject2(555));
         }
-    }
-
-    /**
-     * Assert that calling the function raises a Python exception of
-     * (exactly) the expected type. {@code Throwable}s that are not Python
-     * exceptions propagate to the caller.
-     *
-     * @param exc expected type (one of the {@link PyExc}.* constants)
-     * @param action to invoke
-     * @return the exception thrown
-     * @throws Throwable propagating on non-Python errors
-     */
-    static PyBaseException assertRaises(PyType exc, Executable action) throws Throwable {
-        try {
-            action.execute();
-        } catch (PyBaseException pye) {
-            PyType type = pye.getType();
-            assertSame(exc, type);
-            return pye;
-        }
-        fail("No exception raised");
-        return null;  // Not reached in practice
     }
 }

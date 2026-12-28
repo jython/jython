@@ -33,7 +33,7 @@ public class Interpreter {
     public Interpreter() {
         builtinsModule = new BuiltinsModule();
         builtinsModule.exec();
-        // addModule(builtinsModule);
+        addModule(builtinsModule);
     }
 
     /**
@@ -78,7 +78,7 @@ public class Interpreter {
     public Object eval(PyCode code, PyDict globals, Object locals) {
         if (locals == null) { locals = globals; }
         globals.putIfAbsent("__builtins__", builtinsModule);
-        PyFunction<?> func = code.createFunction(this, globals);
+        PyFunction func = code.createFunction(this, globals);
         PyFrame<?> f = func.createFrame(locals);
         return f.eval();
     }

@@ -163,7 +163,7 @@ public interface FastCall {
     }
 
     /**
-     * There are fast signatures for up to {@code MAX_POSITIONAL} arguments,
+     * There are fast signatures for up to {@code MAX_POSITIONAL} arguments.
      */
     // If we add call(a,b,c,d,e) etc., increase this.
     static final int MAX_POSITIONAL = 4;

@@ -19,6 +19,9 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.python.core.PyObject;
 import org.python.core.PyType;
 import org.python.core.PyUtil;
@@ -26,8 +29,6 @@ import org.python.support.InterpreterError;
 import org.python.types.Feature;
 import org.python.types.TypeSpec;
 import org.python.types.WithClass;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 // TODO Provide for Python exceptions when type system not ready
 /*
@@ -97,6 +98,12 @@ public class TypeFactory {
      */
     private final Registry registry;
 
+    /**
+     * Binary operations indexed by (unreflected) operation and operand
+     * classes.
+     */
+    private final BinopTable binops;
+
     /** The workshop for the factory. */
     private final Workshop workshop;
 
@@ -152,6 +159,7 @@ public class TypeFactory {
         logger.info("Type factory being created.");
 
         this.registry = new Registry();
+        this.binops = new BinopTable();
         this.workshop = new Workshop();
 
         /*
@@ -276,6 +284,14 @@ public class TypeFactory {
      * @return the registry
      */
     public TypeRegistry getRegistry() { return registry; }
+
+    /**
+     * Return the binary operations indexed by (unreflected) operation and
+     * operand classes with which we accelerate call sites.
+     *
+     * @return the binary operations table
+     */
+    public BinopTable getBinops() { return binops; }
 
     /**
      * Inner class to the factory that implements the registry interface.
@@ -985,6 +1001,16 @@ public class TypeFactory {
                  * created from the definitions in the exposer.
                  */
                 type.populateDict(exposer, spec);
+
+                /*
+                 * Add entries for the accelerated binary operations to the global table
+                 * from the definitions.
+                 */
+                Class<?> binopClass = spec.getBinopClass();
+                if (binopClass != null) {
+                    type.kernelFeatures.add(KernelTypeFlag.BINOP_TABLE);
+                    binops.addFromSpec(type, spec);
+                }
 
                 // Discover the Java constructors
                 type.fillConstructorLookup(spec);

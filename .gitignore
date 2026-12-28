@@ -1,15 +1,18 @@
 # .gitignore: things not to put under source control
 
 # Places and extensions for unmanaged tools and scraps
-/local/
 /scraps/
-/temp/
+#**/temp/
 *.sav*
 *.patch
 
 # Project specific structure
 **/bin/
+/local/
+**/temp/
 **/venv/
+**/*.venv/
+**/*-env/
 
 # Generated during build
 **/build/

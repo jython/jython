@@ -112,7 +112,7 @@ class BuiltinsModule extends JavaModule {
 
         ThreadState tstate = ThreadState.get();
         PyDict globalsDict;
-        boolean localsGiven = locals != Py.None && locals != null;
+        boolean localsGiven = locals != null && locals != Py.None;
 
         /*
          * Establish globalsDict and locals object we shall actually use when we
@@ -181,7 +181,7 @@ class BuiltinsModule extends JavaModule {
             // CPython: auditable event
             // if (audit("exec", "O", source) < 0) { return null; }
 
-            PyFunction<?> func = code.createFunction(interp, globalsDict, null, null, null, free);
+            PyFunction func = code.createFunction(interp, globalsDict, null, null, null, free);
             PyFrame<?> frame = func.createFrame(locals);
             frame.eval();
 
@@ -370,13 +370,13 @@ class BuiltinsModule extends JavaModule {
             "Cannot specify a default for %s() with multiple positional arguments";
 
     /**
-     * Implementation of {@code print()}, simplified: output always goes
-     * to {@code System.out}, and {@code file} and {@code flush} are not
-     * yet supported.
+     * Implementation of {@code print()}, simplified: output always goes to
+     * {@code System.out}, and {@code file} and {@code flush} are not yet
+     * supported.
      *
      * @param sep separator between values ({@code None} means a space)
-     * @param end appended after the last value ({@code None} means a
-     *     new line)
+     * @param end appended after the last value ({@code None} means a new
+     *     line)
      * @param args the values to print
      * @throws Throwable from {@code str()} of an argument
      */
@@ -411,10 +411,8 @@ class BuiltinsModule extends JavaModule {
      * @return exception to throw
      */
     private static PyBaseException noneOrStrError(String f, String name, Object v) {
-        return Abstract.argumentTypeError(f, "None or a string", name,
-               v);
+        return Abstract.argumentTypeError(f, "None or a string", name, v);
     }
-
 
     /**
      * Return the canonical string representation of the object.

@@ -283,7 +283,7 @@ class CPython311CodeTest extends UnitTestSupport {
             "bool_right_arith", "comparison", "iterables", "tuple_index", "list_index",
             "attr_access_builtin", "call_method_builtin", "builtins_module"})
     void executeSimple(String name) {
-        CPython311Code code = readCode(name);
+        PyCode code = readCode(name);
         PyDict globals = new PyDict();
         Interpreter interp = new Interpreter();
         Object r = interp.eval(code, globals);
@@ -302,7 +302,7 @@ class CPython311CodeTest extends UnitTestSupport {
     @ValueSource(strings = {"simple_if", "multi_if", "simple_loop", "tuple_dot_product",
             "list_dot_product", "for_loop"})
     void executeBranchAndLoop(String name) {
-        CPython311Code code = readCode(name);
+        PyCode code = readCode(name);
         PyDict globals = new PyDict();
         Interpreter interp = new Interpreter();
         Object r = interp.eval(code, globals);
@@ -321,7 +321,7 @@ class CPython311CodeTest extends UnitTestSupport {
     @ParameterizedTest(name = "{0}.py")
     @ValueSource(strings = {"function_def", "function_call", "function_closure", "function_locals"})
     void executeComplex(String name) {
-        CPython311Code code = readCode(name);
+        PyCode code = readCode(name);
         PyDict globals = new PyDict();
         Interpreter interp = new Interpreter();
         Object r = interp.eval(code, globals);
@@ -341,7 +341,7 @@ class CPython311CodeTest extends UnitTestSupport {
     @ValueSource(strings = {"load_store_name", "attr_access_builtin", "call_method_builtin",
             "builtins_module", "function_locals"})
     void executeCustomLocals(String name) {
-        CPython311Code code = readCode(name);
+        PyCode code = readCode(name);
         PyDict globals = new PyDict();
         Interpreter interp = new Interpreter();
         // locals is a custom type with __setitem__ and __getitem__
@@ -365,7 +365,7 @@ class CPython311CodeTest extends UnitTestSupport {
     @ParameterizedTest(name = "{0}.py")
     @ValueSource(strings = {"builtins_module", "function_locals"})
     void executeCustomBuiltins(String name) {
-        CPython311Code code = readCode(name);
+        PyCode code = readCode(name);
         PyDict globals = new PyDict();
         Interpreter interp = new Interpreter();
         // builtins is a custom type with __setitem__ and __getitem__,
@@ -376,8 +376,9 @@ class CPython311CodeTest extends UnitTestSupport {
         }
         // Add custom builtins to globals for createFunction to find
         globals.put("__builtins__", builtins);
-        PyFunction<?> fn = code.createFunction(interp, globals);
-        PyFrame<?> f = fn.createFrame(globals);
+        // Nominal no-args function wrapping the module code.
+        PyFunction fn = new PyFunction(interp, code, globals);
+        PyFrame<?> f = fn.createFrame(/* locals= */ globals);
         f.eval();
         assertExpectedVariables(readResultDict(name), globals);
     }
@@ -428,7 +429,7 @@ class CPython311CodeTest extends UnitTestSupport {
      * @param progName base name of program
      * @return {@code code} object read in
      */
-    static CPython311Code readCode(String progName) {
+    static PyCode readCode(String progName) {
         String name = progName + "." + CPYTHON_VER + "." + PYC_SUFFIX;
         File f = PYC_DIR.resolve(name).toFile();
         try (
@@ -447,10 +448,7 @@ class CPython311CodeTest extends UnitTestSupport {
             for (int i = 0; i < 3; i++) { reader.readInt(); }
 
             // Next should be a code object
-            if (good) {
-                Object o = reader.readObject();
-                if (o instanceof PyCode) { return (CPython311Code)o; }
-            }
+            if (good) { Object o = reader.readObject(); if (o instanceof PyCode c) { return c; } }
 
             // Didn't return a code object
             throw new InterpreterError("Not a CPython code object: %s", name);

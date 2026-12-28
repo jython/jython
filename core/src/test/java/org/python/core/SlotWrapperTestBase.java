@@ -580,7 +580,13 @@ class SlotWrapperTestBase {
         Object makeHandleCall(Object s, Object o) throws Throwable {
             Representation rep = Abstract.representation(s);
             MethodHandle mh = sm.handle(rep);
-            return mh.invokeExact(s, o);
+            if (!sm.isreflected) {
+                // Normal case (self, other)
+                return mh.invokeExact(s, o);
+            } else {
+                // Permute the arguments to be (other, self).
+                return mh.invokeExact(o, s);
+            }
         }
     }
 }
