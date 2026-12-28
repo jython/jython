@@ -231,7 +231,7 @@ public class BinopTable {
 
     /**
      * Return the entries in the lookup, that is, the mappings from
-     * co-ordinates {@code (op,vc,wc)} to {@code mh} we have saved to this
+     * coordinates {@code (op,vc,wc)} to {@code mh} we have saved to this
      * {@link BinopTable}. We use this only in tests.
      *
      * @return view of the contents

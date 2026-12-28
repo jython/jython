@@ -1298,7 +1298,7 @@ public enum SpecialMethod {
         private static Required runtimeAccess;
 
         /**
-         * Single re-used instance of {@code SpecialMethod.EmptyException}
+         * Single reused instance of {@code SpecialMethod.EmptyException}
          */
         static final EmptyException EMPTY = new EmptyException();
 

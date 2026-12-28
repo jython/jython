@@ -2,7 +2,20 @@
 // Licensed to PSF under a contributor agreement.
 package org.python.subclass;
 
-import static org.objectweb.asm.Opcodes.*;
+import static org.objectweb.asm.Opcodes.ACC_PRIVATE;
+import static org.objectweb.asm.Opcodes.ACC_PUBLIC;
+import static org.objectweb.asm.Opcodes.ALOAD;
+import static org.objectweb.asm.Opcodes.ARETURN;
+import static org.objectweb.asm.Opcodes.DLOAD;
+import static org.objectweb.asm.Opcodes.FLOAD;
+import static org.objectweb.asm.Opcodes.GETFIELD;
+import static org.objectweb.asm.Opcodes.ILOAD;
+import static org.objectweb.asm.Opcodes.INVOKESPECIAL;
+import static org.objectweb.asm.Opcodes.INVOKEVIRTUAL;
+import static org.objectweb.asm.Opcodes.LLOAD;
+import static org.objectweb.asm.Opcodes.PUTFIELD;
+import static org.objectweb.asm.Opcodes.RETURN;
+import static org.objectweb.asm.Opcodes.V17;
 
 import java.io.File;
 import java.io.IOException;
@@ -154,7 +167,7 @@ public class SubclassFactory {
 
             /*
              * Cache the new representation so that an identical spec will lead to
-             * re-use of the same representation.
+             * reuse of the same representation.
              */
             subclasses.put(spec, lookup);
 
@@ -163,7 +176,7 @@ public class SubclassFactory {
              * requiring no additional __dict__ and __class__ members. This is a
              * specification that may result when a Python class with the new
              * representation is sub-classed, and the subclass adds no members. It
-             * can and should be satisfied by re-use of the same representation.
+             * can and should be satisfied by reuse of the same representation.
              */
             SubclassSpec spec2 = new SubclassSpec(spec.getName() + "$sub", lookup.lookupClass());
             subclasses.put(spec2, lookup);
