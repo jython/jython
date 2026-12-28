@@ -131,7 +131,8 @@ class CPython311Frame extends PyFrame<CPython311Code> {
     Object eval() {
 
         // Push this frame onto the stack of the thread state.
-        ThreadState.get().push(this);
+        ThreadState tstate = ThreadState.get();
+        tstate.push(this);
 
         // Evaluation stack and index
         final Object[] s = valuestack;
@@ -847,8 +848,10 @@ class CPython311Frame extends PyFrame<CPython311Code> {
                  * reflected in the byte code) potentially resuming the loop with ip at
                  * the handler code, or in a Python finally clause.
                  */
-                // Should handle within Python, but for now, stop.
+                // Should handle within Python, but for now, report and propagate.
                 System.err.println(pye);
+                // Leave this frame. Compare CPython exit_unwind in ceval.c
+                tstate.pop();
                 throw pye;
             } catch (InterpreterError | AssertionError ie) {
                 /*
@@ -856,6 +859,7 @@ class CPython311Frame extends PyFrame<CPython311Code> {
                  * implementation: stop.
                  */
                 System.err.println(ie);
+                tstate.pop();
                 throw ie;
             } catch (Throwable t) {
                 /*
@@ -863,14 +867,15 @@ class CPython311Frame extends PyFrame<CPython311Code> {
                  * implementation, in user-supplied Java, or from a Java library misused
                  * from Python.
                  */
-                // Should handle within Python, but for now, stop.
+                // Should handle within Python, but for now, report and propagate.
                 t.printStackTrace();
+                tstate.pop();
                 throw new InterpreterError(t, "Non-PyException at ip: %d, opcode: %d", 2 * (ip - 1),
                         opword >> 8);
             }
         } // loop
 
-        // ThreadState.get().swap(back);
+        tstate.pop();
         return returnValue;
     }
 
