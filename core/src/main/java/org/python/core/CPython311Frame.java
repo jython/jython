@@ -789,13 +789,13 @@ class CPython311Frame extends PyFrame<CPython311Code> {
                         int top = sp - 1;
                         Object v = s[top]; // TOP
                         s[top] = switch (oparg) {
+                            // @formatter:off
                             default -> throw new MissingFeature("BINARY_OP %d", oparg);
                             case Opcode311.NB_ADD -> PyNumber.add(v, w);
                             case Opcode311.NB_AND -> PyNumber.and(v, w);
                             // case Opcode311.NB_FLOOR_DIVIDE -> PyNumber.FloorDivide(v, w);
                             // case Opcode311.NB_LSHIFT -> PyNumber.Lshift(v, w);
-                            // case Opcode311.NB_MATRIX_MULTIPLY
-                            // -> PyNumber.MatrixMultiply(v, w);
+                            // case Opcode311.NB_MATRIX_MULTIPLY -> PyNumber.MatrixMultiply(v, w);
                             case Opcode311.NB_MULTIPLY -> PyNumber.multiply(v, w);
                             // case Opcode311.NB_REMAINDER -> PyNumber.Remainder(v, w);
                             case Opcode311.NB_OR -> PyNumber.or(v, w);
@@ -806,21 +806,18 @@ class CPython311Frame extends PyFrame<CPython311Code> {
                             case Opcode311.NB_XOR -> PyNumber.xor(v, w);
                             // case Opcode311.NB_INPLACE_ADD -> PyNumber.InPlaceAdd(v, w);
                             // case Opcode311.NB_INPLACE_AND -> PyNumber.InPlaceAnd(v, w);
-                            // case Opcode311.NB_INPLACE_FLOOR_DIVIDE ->
-                            // PyNumber.InPlaceFloorDivide(v, w);
+                            // case Opcode311.NB_INPLACE_FLOOR_DIVIDE -> PyNumber.InPlaceFloorDivide(v, w);
                             // case Opcode311.NB_INPLACE_LSHIFT -> PyNumber.InPlaceLshift(v, w);
-                            // case Opcode311.NB_INPLACE_MATRIX_MULTIPLY ->
-                            // PyNumber.InPlaceMatrixMultiply(v, w);
+                            // case Opcode311.NB_INPLACE_MATRIX_MULTIPLY -> PyNumber.InPlaceMatrixMultiply(v, w);
                             // case Opcode311.NB_INPLACE_MULTIPLY -> PyNumber.InPlaceMultiply(v, w);
-                            // case Opcode311.NB_INPLACE_REMAINDER -> yNumber.InPlaceRemainder(v,
-                            // w);
+                            // case Opcode311.NB_INPLACE_REMAINDER -> yNumber.InPlaceRemainder(v, w);
                             // case Opcode311.NB_INPLACE_OR -> PyNumber.InPlaceOr(v, w);
                             // case Opcode311.NB_INPLACE_POWER -> PyNumber.InPlacePowerNoMod(v, w);
                             // case Opcode311.NB_INPLACE_RSHIFT -> PyNumber.InPlaceRshift(v, w);
                             // case Opcode311.NB_INPLACE_SUBTRACT -> PyNumber.InPlaceSubtract(v, w);
-                            // case Opcode311.NB_INPLACE_TRUE_DIVIDE ->
-                            // PyNumber.InPlaceTrueDivide(v, w);
+                            // case Opcode311.NB_INPLACE_TRUE_DIVIDE -> PyNumber.InPlaceTrueDivide(v, w);
                             // case Opcode311.NB_INPLACE_XOR -> PyNumber.InPlaceXor(v, w);
+                            // @formatter:on
                         };
                         ip += Opcode311.INLINE_CACHE_ENTRIES_BINARY_OP;
                         break;
