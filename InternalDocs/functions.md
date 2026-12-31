@@ -102,6 +102,10 @@ classDiagram
         setLocal(i, o)
     }
 ```
+(You may have to use the pop-out button **↔**
+to render this diagram on GitHub.)
+
+## `ArgParser`
 
 The `ArgParser` is a class we use repeatedly in the codebase
 to copy arguments presented in a standard call (`args` and `names`),
@@ -156,8 +160,9 @@ When the frame is a `JVM17Frame`,
 a special wrapper is provided that gets private access to
 the fields of the particular subclass of `JVM17Frame`,
 and which the `JVM17Code` instance that created it ultimately supplies.
-It then calls the `ArgParser` to process the actual arguments,
-placing them in the frame via the `FrameWrapper`.
+
+The function then calls the `ArgParser`, handing it the wrapper,
+to process the actual arguments and place them in the frame.
 
 With the `PyFrame` created and so prepared,
 the `PyFunction` will call the `eval()` method of the frame it created, 

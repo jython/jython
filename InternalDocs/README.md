@@ -28,7 +28,7 @@ Thanks for that are due to Jython Developers active mainly before 2013.
 
 ## Runtime Objects
 - [Code Objects](code_objects.md)
-- [Functions](functions.md) -->
+- [Functions](functions.md)
 <!-- - [Generators](generators.md) -->
 - [Frames](frames.md)
 

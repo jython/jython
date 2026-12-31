@@ -19,7 +19,7 @@ this surface appearance shaped by earlier implementation.
 The `code` object acts as a factory for `function` objects,
 and the `function` object for `frame` objects.
 In fact `function` delegates that to `code`,
-so ` code` is the factory of both.
+so `code` is the factory of both.
 
 We are used to seeing function definitions (`def`) in Python source,
 but the object stored in compiled code (`.pyc` files) is a serialised `code` object.
@@ -33,7 +33,7 @@ as well as the default values of positional and keyword arguments,
 specified in the signature and computed at this point.
 
 That is the action at run time.
-The `code`, however, contains all of the static information from compile time,
+The `code`, however, contains only the static information from compile time,
 derived from the function definition, including:
 * file and name information,
 * the names of local variables,
@@ -238,7 +238,7 @@ The Python `code` object has attributes that list by name
 the variables that will exist in a running frame object.
 
 The organisation of the Python API reflects the actual structure of
-the "fastlocals" storage (an array) in the CPython frame,
+the "fast locals" storage (an array) in the CPython frame,
 an implementation that was stable over many minor versions.
 The implementation has changed somewhat,
 but the attributes are API that tools expect to access.

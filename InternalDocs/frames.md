@@ -178,33 +178,7 @@ a function places arguments into the frame before calling `eval()`.
 `JVM17Frame` is the frame created by a `JVM17Code`, but
 (unlike the model of the previous section)
 `JVM17Frame` is abstract.
-
-Subclasses of `JVM17Frame` are created by the compiler,
-from each module body or function that it processes,
-in order to represent:
-* The behaviour of the function or module
-  as the definition of a method `body()`.
-* The local and cell variables of a function
-  as fields of the class.
-
-Subclasses of `JVM17Frame` are created by the compiler,
-from each module body or function that it processes.
-(Thus we replace two C structs with two plus infinity Java classes.)
-The `co_code` attribute of a `code` object implemented as a `JVM17Code`
-contains the class definition (Java byte code) of
-such a `JVM17Frame` subclass.
-This byte code defines:
-* A constructor which delegates its arguments to `JVM17Frame()`.
-* Field declarations for the local and cell variables.
-* A method `body()` giving a definition to `JVM17Frame.body()`.
-
-When a function is invoked,
-it instantiates the frame (by a call to the constructor),
-fills those variables that are parameters by invoking setters on them,
-and then calls `eval()` which calls `body()`.
-See the description of a call in [Functions](functions.md).
-
-We show a couple of hypothetical examples in the next diagram
+Apart from that detail, the picture is the same as the last one. 
 
 ```mermaid
 classDiagram
@@ -264,6 +238,34 @@ classDiagram
         int argcount;
     }
 ```
+The interesting divergence is that while `CPython311Frame.eval()` is
+an interpreter like CPython's, reading word code,
+there is nothing like that in `JVM17Frame.eval()`.
+It just dispatches to `body()` and expects a result (or an exception). 
+
+Subclasses of `JVM17Frame` are created by the compiler,
+from each module body or function that it processes,
+in order to represent:
+* The behaviour of the function or module
+  as the definition of a method `body()`.
+* The local and cell variables of a function
+  as fields of the class.
+
+The `co_code` attribute of a `code` object implemented as a `JVM17Code`
+contains the class definition (Java byte code) of
+such a `JVM17Frame` subclass.
+This byte code defines:
+* A constructor which delegates its arguments to `JVM17Frame()`.
+* Field declarations for the local and cell variables.
+* A method `body()` giving a definition to `JVM17Frame.body()`.
+
+When a function is invoked,
+it instantiates the frame (by a call to the constructor),
+fills those variables that are parameters by invoking setters on them,
+and then calls `eval()` which calls `body()`.
+See the description of a call in [Functions](functions.md).
+
+We show a couple of hypothetical examples in the next diagram
 
 ```mermaid
 classDiagram
@@ -292,7 +294,6 @@ classDiagram
         PyCell y
     }
 ```
-
 
 
 ## CPython Reference Material
