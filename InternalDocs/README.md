@@ -34,7 +34,7 @@ Thanks for that are due to Jython Developers active mainly before 2013.
 
 ## Program Execution
 <!-- - [The Bytecode Interpreter](interpreter.md) -->
-<!-- - [Exception Handling](exception_handling.md) -->
+- [Exception Handling](exception_handling.md)
 
 
 ## Built-in Types
